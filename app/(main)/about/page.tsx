@@ -2,7 +2,7 @@ import Link from 'next/link'
 import Image from 'next/image'
 import type { Metadata } from 'next'
 import { BreadcrumbJsonLd } from '@/components/seo/breadcrumb-jsonld'
-import nathanPortrait from '@/team/nathan.jpg'
+import nathanPortrait from '@/team/nathan-photo.jpg'
 import juniorPortrait from '@/team/junior.jpg'
 import frepelPortrait from '@/team/frepel.jpg'
 
@@ -454,13 +454,13 @@ export default function AboutPage() {
                 réseaux sociaux. Malgré mes compétences, il nous fallait une expertise
                 supplémentaire sur ce sujet. J&apos;ai invité Frepel ASSAN, étudiant en
                 intelligence artificielle et en communication, à nous rejoindre. Il est
-                devenu notre CMO, notre responsable marketing, et s&apos;occupe des stratégies
+                devenu cofondateur et CMO, notre responsable marketing, et s&apos;occupe des stratégies
                 de communication et de marketing.
               </p>
               <p>
                 Aujourd&apos;hui, nous sommes donc trois membres permanents : Junior,
-                cofondateur et CTO, qui pilote la technique ; Frepel, à la communication
-                et au marketing ; et moi, cofondateur et CEO, au développement avec Junior,
+                cofondateur et CTO, qui pilote la technique ; Frepel, cofondateur et CMO,
+                à la communication et au marketing ; et moi, cofondateur et CEO, au développement avec Junior,
                 à la direction du projet et à la vente. Et Uriel reste des nôtres,
                 à son rythme. Voilà notre équipe, telle qu&apos;elle est réellement.
               </p>
@@ -485,7 +485,7 @@ export default function AboutPage() {
               },
               {
                 name: 'Frepel ASSAN',
-                role: 'CMO · Responsable marketing',
+                role: 'Cofondateur & CMO',
                 specialty: 'Communication · Réseaux sociaux',
                 portrait: frepelPortrait,
               },

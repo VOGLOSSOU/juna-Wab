@@ -1,0 +1,64 @@
+[
+  {
+    "file": "logos/juna-logo.png",
+    "source": "public/juna-logo.png",
+    "sha256": "5bc344fd34a9d281569cfa6675e0cb3282af69c3d12ae2e36acd2e00787c3789",
+    "bytes": 99919,
+    "width": 500,
+    "height": 500
+  },
+  {
+    "file": "icones/apple-touch-icon.png",
+    "source": "public/apple-touch-icon.png",
+    "sha256": "25aeccefb66a2713ba74e79cd78a7f1e0fc950f83acd81890aa529e314bc1fde",
+    "bytes": 20684,
+    "width": 180,
+    "height": 180
+  },
+  {
+    "file": "icones/favicon.ico",
+    "source": "public/favicon.ico",
+    "sha256": "ae3cac39237f6410f7ceb2d04228769b16cf61d16f35eca00f58878cddf06c24",
+    "bytes": 671
+  },
+  {
+    "file": "icones/icon-192.png",
+    "source": "public/icon-192.png",
+    "sha256": "6ff7af921948cb4e3fe5960c523e28ab5b9b547257f4f3020768c576f27d5abd",
+    "bytes": 22608,
+    "width": 192,
+    "height": 192
+  },
+  {
+    "file": "icones/icon-512.png",
+    "source": "public/icon-512.png",
+    "sha256": "b4c0a4f567dafbd7ea800855cd15b6af1e525d48d35021e1cfc0b6c7fd643b0e",
+    "bytes": 97536,
+    "width": 512,
+    "height": 512
+  },
+  {
+    "file": "photos-exemples/plat-1.png",
+    "source": "public/plat-1.png",
+    "sha256": "24fc9730b8ef90f93de7afb8ec93086f864b45f160fe1c08c7b29a83d0609b23",
+    "bytes": 434375,
+    "width": 612,
+    "height": 408
+  },
+  {
+    "file": "photos-exemples/plat-2.png",
+    "source": "public/plat-2.png",
+    "sha256": "b17e93c8fba8c43fa9c44f974096ecacf02bee4757fed43cbfccda3200a5a52c",
+    "bytes": 468846,
+    "width": 612,
+    "height": 408
+  },
+  {
+    "file": "photos-exemples/plat-3.png",
+    "source": "public/plat-3.png",
+    "sha256": "4d38a584843479871f74ebb0cfa1462a4bdf761cf18b10b9b82d51e66c585f73",
+    "bytes": 466937,
+    "width": 563,
+    "height": 443
+  }
+]
