@@ -1,5 +1,8 @@
 'use client'
 
+import { SubscriptionServiceDaysField } from '@/components/ui/subscription-service-days'
+import { validServiceDaysInput } from '@/lib/utils/service-days'
+
 import { useState, useRef, useEffect } from 'react'
 import { useRouter, useParams } from 'next/navigation'
 import { useAuthGuard } from '@/lib/hooks/use-auth-guard'
@@ -91,6 +94,7 @@ export default function EditSubscriptionPage() {
   const [name, setName] = useState('')
   const [description, setDescription] = useState('')
   const [instructions, setInstructions] = useState('')
+  const [serviceDaysCount, setServiceDaysCount] = useState('')
   const [price, setPrice] = useState('')
   const [type, setType] = useState<SubscriptionType>('LUNCH')
   const [duration, setDuration] = useState<SubscriptionDuration>('WORK_WEEK')
@@ -111,6 +115,7 @@ export default function EditSubscriptionPage() {
         setName(sub.name)
         setDescription(sub.description ?? '')
         setInstructions(sub.instructions ?? '')
+        setServiceDaysCount(sub.serviceDaysCount == null ? '' : String(sub.serviceDaysCount))
         setPrice(String(sub.providerPrice ?? ''))
         setType(sub.type)
         setDuration(sub.duration)
@@ -179,6 +184,10 @@ export default function EditSubscriptionPage() {
   async function handleSubmit(e: React.FormEvent) {
     e.preventDefault()
     if (!canSubmit()) return
+    if (!validServiceDaysInput(serviceDaysCount, duration)) {
+      toast.error('Le nombre de jours de repas doit être un entier positif compatible avec la durée.')
+      return
+    }
     setSubmitting(true)
     // Prix inchangé : on ne renvoie rien, le backend ne recalcule alors rien
     const priceChanged = subscription && Number(price) !== (subscription.providerPrice ?? 0)
@@ -187,6 +196,7 @@ export default function EditSubscriptionPage() {
         name: name.trim(),
         description: description.trim(),
         instructions: instructions.trim() || null,
+        serviceDaysCount: serviceDaysCount.trim() ? Number(serviceDaysCount) : null,
         ...(priceChanged ? { providerPrice: Number(price) } : {}),
         type,
         category,
@@ -258,6 +268,7 @@ export default function EditSubscriptionPage() {
           </Field>
 
           <SubscriptionInstructionsField value={instructions} onChange={setInstructions} />
+          <SubscriptionServiceDaysField value={serviceDaysCount} onChange={setServiceDaysCount} duration={duration} />
 
           <Field label="Votre prix de référence (XOF)" required hint="Le montant que vous souhaitez recevoir. Minimum 100 XOF.">
             <div className="relative">

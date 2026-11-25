@@ -149,6 +149,7 @@ test('discovery tags nested subscriptions with the requesting account and revisi
 
 function renderCard(overrides = {}) {
   const { SubscriptionCard } = compile('components/cards/subscription-card.tsx', {
+    '@/lib/utils/service-days': compile('lib/utils/service-days.ts', {}),
     'next/link': { __esModule: true, default: ({ href, children, ...props }) => React.createElement('a', { href, ...props }, children) },
     'next/image': { __esModule: true, default: ({ src, alt }) => React.createElement('img', { src, alt }) },
     '@/components/ui/favorite-button': { FavoriteButton: () => React.createElement('button', { type: 'button' }, 'Favori') },
@@ -301,4 +302,9 @@ test('optimistic heart does not trigger a favorites list reload before API confi
   assert.equal(state.store.getState().revision, before)
   resolve(true);await request
   assert.ok(state.store.getState().revision > before)
+})
+
+test('cards show actual service days and omit unknown counts', () => {
+  assert.match(renderCard({ serviceDaysCount: 6 }), /6 jours de repas inclus/)
+  assert.doesNotMatch(renderCard(), /jours de repas inclus/)
 })

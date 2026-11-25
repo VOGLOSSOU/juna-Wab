@@ -1,3 +1,5 @@
+import { SubscriptionServiceDaysField } from '@/components/ui/subscription-service-days'
+import { validServiceDaysInput } from '@/lib/utils/service-days'
 /* eslint-disable react/no-unescaped-entities */
 'use client'
 
@@ -47,6 +49,7 @@ export default function DashboardProposalDetailPage() {
   const [name, setName] = useState('')
   const [description, setDescription] = useState('')
   const [instructions, setInstructions] = useState('')
+  const [serviceDaysCount, setServiceDaysCount] = useState('')
   const [price, setPrice] = useState('')
   const [imageUrl, setImageUrl] = useState('')
   const [uploading, setUploading] = useState(false)
@@ -100,6 +103,7 @@ export default function DashboardProposalDetailPage() {
   }
 
   async function handleApprove() {
+    if (!proposal) return
     if (!name.trim() || !description.trim() || !price || !imageUrl) {
       toast.error('Nom, description, prix et image sont requis.')
       return
@@ -108,12 +112,17 @@ export default function DashboardProposalDetailPage() {
       toast.error("Le délai de préparation est requis si l'abonnement n'est pas immédiat.")
       return
     }
+    if (!validServiceDaysInput(serviceDaysCount, proposal.duration)) {
+      toast.error('Le nombre de jours de repas doit être un entier positif compatible avec la durée.')
+      return
+    }
     setSubmitting(true)
     try {
       await approveProposal(id, {
         name: name.trim(),
         description: description.trim(),
         instructions: instructions.trim() || null,
+        serviceDaysCount: serviceDaysCount.trim() ? Number(serviceDaysCount) : null,
         providerPrice: Number(price),
         imageUrl,
         isImmediate,
@@ -259,6 +268,7 @@ export default function DashboardProposalDetailPage() {
             />
           </div>
           <SubscriptionInstructionsField value={instructions} onChange={setInstructions} />
+          <SubscriptionServiceDaysField value={serviceDaysCount} onChange={setServiceDaysCount} duration={proposal.duration} />
 
           <Input label="Votre prix (XOF)" required type="number" min={100} value={price} onChange={(e) => setPrice(e.target.value)} placeholder="27000" />
 

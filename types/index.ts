@@ -182,6 +182,7 @@ export interface Subscription {
   isAvailable?: boolean
   favoriteAccountId?: string | null
   favoriteRevision?: number
+  serviceDaysCount?: number | null
   instructions?: string | null
   id: string
   name: string
@@ -260,6 +261,7 @@ export interface CreateProposalForm {
 }
 
 export interface ApproveProposalForm {
+  serviceDaysCount?: number | null
   instructions?: string | null
   name: string
   description: string
@@ -278,6 +280,7 @@ export interface Order {
   orderNumber?: string
   subscriptionId?: string
   subscription?: {
+    serviceDaysCount?: number | null
     instructions?: string | null
     id: string
     name: string
@@ -328,6 +331,7 @@ export interface ActiveSubscription {
   endsAt: string
   duration: SubscriptionDuration
   subscription: {
+    serviceDaysCount?: number | null
     instructions?: string | null
     id: string
     name: string

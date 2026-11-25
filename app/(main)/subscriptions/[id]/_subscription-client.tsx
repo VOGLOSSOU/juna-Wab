@@ -1,5 +1,7 @@
 'use client'
 
+import { serviceDaysLabel } from '@/lib/utils/service-days'
+
 import { useEffect, useId, useState } from 'react'
 import { useParams, useRouter } from 'next/navigation'
 import Image from 'next/image'
@@ -178,6 +180,11 @@ export default function SubscriptionDetailClient() {
             label="Durée" value={SUBSCRIPTION_DURATION_LABELS[duration]} description={SUBSCRIPTION_DURATION_DESCRIPTIONS[duration]}
             open={openAccordion === 'duration'} onToggle={() => setOpenAccordion((o) => (o === 'duration' ? null : 'duration'))}
           />
+          {serviceDaysLabel(subscription.serviceDaysCount) && <InfoAccordion
+            label="Jours de repas inclus" value={serviceDaysLabel(subscription.serviceDaysCount)!}
+            description="Nombre de jours de repas compris dans cette formule, pendant sa durée de validité. Plusieurs repas peuvent être inclus dans une même journée."
+            open={openAccordion === 'serviceDays'} onToggle={() => setOpenAccordion(o => o === 'serviceDays' ? null : 'serviceDays')}
+          />}
           <InfoAccordion
             label="Catégorie" value={SUBSCRIPTION_CATEGORY_LABELS[category]} description={SUBSCRIPTION_CATEGORY_DESCRIPTIONS[category]}
             open={openAccordion === 'category'} onToggle={() => setOpenAccordion((o) => (o === 'category' ? null : 'category'))}

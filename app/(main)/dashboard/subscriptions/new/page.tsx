@@ -1,5 +1,8 @@
 'use client'
 
+import { SubscriptionServiceDaysField } from '@/components/ui/subscription-service-days'
+import { validServiceDaysInput } from '@/lib/utils/service-days'
+
 import { useState, useRef, useEffect } from 'react'
 import { useRouter } from 'next/navigation'
 import { useAuthGuard } from '@/lib/hooks/use-auth-guard'
@@ -120,6 +123,7 @@ export default function NewSubscriptionPage() {
   const [name, setName] = useState('')
   const [description, setDescription] = useState('')
   const [instructions, setInstructions] = useState('')
+  const [serviceDaysCount, setServiceDaysCount] = useState('')
   const [price, setPrice] = useState('')
   const [type, setType] = useState<SubscriptionType>('LUNCH')
   const [duration, setDuration] = useState<SubscriptionDuration>('WORK_WEEK')
@@ -184,12 +188,17 @@ export default function NewSubscriptionPage() {
   async function handleSubmit(e: React.FormEvent) {
     e.preventDefault()
     if (!canSubmit()) return
+    if (!validServiceDaysInput(serviceDaysCount, duration)) {
+      toast.error('Le nombre de jours de repas doit être un entier positif compatible avec la durée.')
+      return
+    }
     setSubmitting(true)
     try {
       await createSubscription({
         name: name.trim(),
         description: description.trim(),
         instructions: instructions.trim() || null,
+        serviceDaysCount: serviceDaysCount.trim() ? Number(serviceDaysCount) : null,
         providerPrice: Number(price),
         type,
         category,
@@ -308,6 +317,7 @@ export default function NewSubscriptionPage() {
           </Field>
 
           <SubscriptionInstructionsField value={instructions} onChange={setInstructions} />
+          <SubscriptionServiceDaysField value={serviceDaysCount} onChange={setServiceDaysCount} duration={duration} />
 
           <Field label="Votre prix de référence (XOF)" required hint="Le montant que vous souhaitez pour cet abonnement. Minimum 100 XOF.">
             <div className="relative">

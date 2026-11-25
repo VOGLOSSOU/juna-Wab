@@ -64,6 +64,7 @@ export async function getProviderSubscriptions(): Promise<Subscription[]> {
 export async function createSubscription(data: {
   name: string
   description: string
+  serviceDaysCount?: number | null
   instructions?: string | null
   providerPrice: number
   type: string
@@ -82,6 +83,7 @@ export async function createSubscription(data: {
 export async function updateSubscription(id: string, data: Partial<{
   name: string
   description: string
+  serviceDaysCount?: number | null
   instructions?: string | null
   providerPrice: number
   type: string

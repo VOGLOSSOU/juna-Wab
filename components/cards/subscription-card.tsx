@@ -1,6 +1,7 @@
 'use client'
 
 import Link from 'next/link'
+import { serviceDaysLabel } from '@/lib/utils/service-days'
 import Image from 'next/image'
 import { FavoriteButton } from '@/components/ui/favorite-button'
 import { formatPrice, SUBSCRIPTION_DURATION_LABELS } from '@/lib/utils'
@@ -40,6 +41,7 @@ export function SubscriptionCard({ subscription: sub, variant = 'compact', showF
             <p className="line-clamp-2 min-w-0 text-xs leading-relaxed text-text-secondary [overflow-wrap:anywhere]">{sub.provider.name}</p>
             {sub.provider.isVerified && <svg width="14" height="14" viewBox="0 0 24 24" className="mt-0.5 shrink-0" aria-label="Prestataire vérifié"><circle cx="12" cy="12" r="10" fill="#3B82F6" /><path d="m8 12 3 3 5-6" fill="none" stroke="white" strokeWidth="2.5" strokeLinecap="round" strokeLinejoin="round" /></svg>}
           </div>}
+          {serviceDaysLabel(sub.serviceDaysCount) && <p className="mt-2 text-xs font-medium text-primary">{serviceDaysLabel(sub.serviceDaysCount)}</p>}
           {reviews > 0 && sub.rating !== undefined && <div className="mt-2 flex items-center gap-1 text-xs text-text-secondary">
             <span aria-hidden="true" className="text-amber-500">★</span><span className="font-semibold text-text-primary">{sub.rating.toFixed(1)}</span><span>({reviews} avis)</span>
           </div>}
