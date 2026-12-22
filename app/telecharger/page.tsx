@@ -5,11 +5,11 @@ import Link from 'next/link'
 
 export const metadata: Metadata = {
   title: "Télécharger l'application",
-  description: 'Abonne-toi aux meilleurs prestataires repas autour de toi. Disponible sur Android, bientôt sur iOS.',
-  keywords: 'télécharger Juna Eats, app Juna Eats, Juna Eats Android, Juna Eats Play Store, application repas, abonnement repas mobile, Junaeats app',
+  description: 'Abonne-toi aux meilleurs prestataires repas autour de toi, ou achète un pass Le Juna. Disponible sur Android, bientôt sur iOS.',
+  keywords: 'télécharger Juna Eats, app Juna Eats, Juna Eats Android, Juna Eats Play Store, application repas, abonnement repas mobile, le juna, pass repas, Junaeats app',
   openGraph: {
     title: 'Télécharger Juna Eats - App Android',
-    description: 'Abonne-toi aux meilleurs prestataires repas autour de toi. Disponible sur Android, bientôt sur iOS.',
+    description: 'Abonne-toi aux meilleurs prestataires repas autour de toi, ou achète un pass Le Juna. Disponible sur Android, bientôt sur iOS.',
     url: 'https://junaeats.com/telecharger',
     siteName: 'Juna Eats',
     images: [{ url: 'https://junaeats.com/juna-logo.png', width: 800, height: 400, alt: 'Juna Eats' }],
@@ -52,11 +52,11 @@ export default function TelechargerPage() {
         {/* Headline */}
         <div className="flex flex-col gap-3">
           <h1 className="text-[2.75rem] font-extrabold text-white leading-[1.08] tracking-tight">
-            Tes repas<br />planifiés<br />
-            <span style={{ color: '#4ade80' }}>quotidiennement.</span>
+            Manger bien,<br />
+            <span style={{ color: '#4ade80' }}>sans te prendre la tête.</span>
           </h1>
           <p className="text-white/55 text-sm leading-relaxed max-w-[280px] mx-auto">
-            Abonnez-vous aux meilleurs cuisiniers près de chez vous, ou proposez votre propre formule sur mesure.
+            Abonne-toi aux meilleurs cuisiniers près de toi, ou achète un pass Le Juna à utiliser chez plusieurs restaurants.
           </p>
         </div>
 

@@ -8,11 +8,11 @@ import frepelPortrait from '@/team/frepel.jpg'
 
 export const metadata: Metadata = {
   title: 'À propos',
-  description: 'Juna Eats connecte les Africains de l\'Ouest à des traiteurs locaux via des abonnements repas. Fini le stress du "qu\'est-ce que je mange ?". Mangez bien, sans se donner de la peine.',
-  keywords: 'à propos Juna Eats, mission Juna Eats, abonnement repas, traiteur local, Junaeats, Bénin, Côte d\'Ivoire, food delivery, budget repas, gain de temps',
+  description: 'Juna Eats connecte les Africains de l\'Ouest à des traiteurs locaux, par abonnement ou avec le pass Le Juna. Fini le stress du "qu\'est-ce que je mange ?". Mangez bien, sans vous prendre la tête.',
+  keywords: 'à propos Juna Eats, mission Juna Eats, abonnement repas, le juna, pass repas, traiteur local, Junaeats, Bénin, Côte d\'Ivoire, food delivery, budget repas, gain de temps',
   openGraph: {
-    title: 'À propos de Juna Eats - Mangez bien, sans se donner de la peine',
-    description: 'Juna Eats connecte les Africains de l\'Ouest à des traiteurs locaux via des abonnements repas.',
+    title: 'À propos de Juna Eats - Mangez bien, sans vous prendre la tête',
+    description: 'Juna Eats connecte les Africains de l\'Ouest à des traiteurs locaux, par abonnement ou avec le pass Le Juna.',
     url: 'https://junaeats.com/about',
     siteName: 'Juna Eats',
     locale: 'fr_FR',
@@ -22,7 +22,7 @@ export const metadata: Metadata = {
   twitter: {
     card: 'summary_large_image',
     title: 'À propos de Juna Eats',
-    description: 'Abonnements repas chez des traiteurs locaux en Afrique de l\'Ouest.',
+    description: 'Abonnements repas et pass Le Juna chez des traiteurs locaux en Afrique de l\'Ouest.',
     images: ['/juna-logo.png'],
   },
   alternates: { canonical: 'https://junaeats.com/about' },
@@ -245,19 +245,24 @@ export default function AboutPage() {
               <div className="flex flex-col gap-4 text-text-secondary text-base leading-relaxed">
                 <p>
                   Juna Eats connecte des particuliers à des cuisiniers, traiteurs et restaurateurs
-                  locaux via un système d&apos;abonnement repas. Vous choisissez un prestataire
-                  près de chez vous, vous choisissez une formule —
-                  petit-déjeuner, déjeuner, dîner, ou tout ça — et c&apos;est réglé.
+                  locaux, de deux façons. Un abonnement : vous choisissez un prestataire
+                  près de chez vous, une formule (petit-déjeuner, déjeuner, dîner, ou tout ça),
+                  et c&apos;est réglé pour toute la durée choisie.
+                </p>
+                <p>
+                  Ou Le Juna : un pass repas prépayé, valable chez plusieurs restaurants
+                  partenaires à la fois. Vous achetez une fois, puis vous commandez quand
+                  l&apos;envie vous prend, chez qui vous voulez, sans planning imposé.
                 </p>
                 <p>
                   Vous ne trouvez pas la formule idéale ? Proposez la vôtre directement
                   au prestataire de votre choix. Vous décrivez vos préférences, choisissez
-                  vos plats et la durée — le prestataire valide, et c&apos;est parti.
+                  vos plats et la durée, le prestataire valide, et c&apos;est parti.
                 </p>
                 <p>
-                  Vous ne réfléchissez plus. Votre repas vous attend, préparé par
-                  quelqu&apos;un qui sait cuisiner, chaque jour. Livré chez vous
-                  ou disponible à récupérer sur place — vous choisissez.
+                  Dans tous les cas, vous ne réfléchissez plus. Votre repas vous attend,
+                  préparé par quelqu&apos;un qui sait cuisiner. Livré chez vous ou disponible
+                  à récupérer sur place, vous choisissez.
                 </p>
                 <p>
                   <strong className="text-text-primary">Une seule décision. Des semaines de tranquillité.</strong>
@@ -295,18 +300,18 @@ export default function AboutPage() {
             <div className="flex flex-col gap-8">
               <Step
                 number="1"
-                title="Explorez les abonnements"
-                text="Parcourez les abonnements repas disponibles dans votre ville. Voyez les formules, les tarifs, les modes de réception. Le prestataire associé est visible directement sur chaque abonnement."
+                title="Explorez les abonnements ou Le Juna"
+                text="Parcourez les abonnements repas disponibles dans votre ville, ou découvrez les pass Le Juna à utiliser chez plusieurs restaurants. Le prestataire associé est visible directement sur chaque formule."
               />
               <Step
                 number="2"
-                title="Souscrivez ou créez votre formule"
-                text="Choisissez une formule existante — petit-déjeuner, déjeuner, dîner ou journée complète. Ou proposez directement votre propre abonnement sur mesure à un prestataire : vous choisissez les plats, la durée, la fréquence. Il valide en quelques clics."
+                title="Choisissez votre formule"
+                text="Souscrivez un abonnement existant, achetez un pass Le Juna, ou proposez directement votre propre formule sur mesure à un prestataire : vous choisissez les plats, la durée, la fréquence. Il valide en quelques clics."
               />
               <Step
                 number="3"
                 title="Mangez. Sans y penser."
-                text="Votre repas vous est livré chaque jour ou disponible sur place. Vous n'avez plus à y penser. Votre prestataire s'occupe du reste. Chaque jour, sans exception."
+                text="Votre repas est livré ou disponible sur place, quand vous le voulez. Vous n'avez plus à y penser. Votre prestataire s'occupe du reste."
               />
             </div>
           </div>
@@ -331,12 +336,12 @@ export default function AboutPage() {
             <ValueCard
               icon={<svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8"><path d="M12 2a10 10 0 100 20 10 10 0 000-20z"/><path d="M12 6v6l4 2"/></svg>}
               title="La tranquillité mentale"
-              text="La question de quoi manger disparaît de votre quotidien. Une charge mentale en moins — petite en apparence, énorme dans la réalité."
+              text="La question de quoi manger disparaît de votre quotidien. Une charge mentale en moins : petite en apparence, énorme dans la réalité."
             />
             <ValueCard
               icon={<svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8"><line x1="12" y1="1" x2="12" y2="23"/><path d="M17 5H9.5a3.5 3.5 0 000 7h5a3.5 3.5 0 010 7H6"/></svg>}
               title="Un budget maîtrisé"
-              text="Vous savez exactement combien vous dépensez. Un abonnement, un prix, une sérénité financière sur vos repas. Plus de petites dépenses qui s'accumulent."
+              text="Vous savez exactement combien vous dépensez. Un abonnement ou un pass, un prix fixé à l'avance, une sérénité financière sur vos repas. Plus de petites dépenses qui s'accumulent."
             />
             <ValueCard
               icon={<svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8"><path d="M20.84 4.61a5.5 5.5 0 00-7.78 0L12 5.67l-1.06-1.06a5.5 5.5 0 00-7.78 7.78l1.06 1.06L12 21.23l7.78-7.78 1.06-1.06a5.5 5.5 0 000-7.78z"/></svg>}
@@ -346,7 +351,7 @@ export default function AboutPage() {
             <ValueCard
               icon={<svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8"><path d="M17 21v-2a4 4 0 00-4-4H5a4 4 0 00-4 4v2"/><circle cx="9" cy="7" r="4"/><path d="M23 21v-2a4 4 0 00-3-3.87"/><path d="M16 3.13a4 4 0 010 7.75"/></svg>}
               title="Soutenir le local"
-              text="Chaque abonnement souscrit finance directement un cuisinier de votre quartier. Vous mangez bien et vous faites grandir une économie locale de qualité."
+              text="Chaque abonnement ou pass Le Juna souscrit finance directement un cuisinier de votre quartier. Vous mangez bien et vous faites grandir une économie locale de qualité."
             />
             <ValueCard
               icon={<svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8"><polyline points="9 11 12 14 22 4"/><path d="M21 12v7a2 2 0 01-2 2H5a2 2 0 01-2-2V5a2 2 0 012-2h11"/></svg>}
@@ -368,11 +373,11 @@ export default function AboutPage() {
             <p className="text-text-secondary text-base leading-relaxed max-w-2xl">
               Trouver un bon repas chaque jour, c&apos;est une vraie friction : décider quoi manger,
               trouver où l&apos;acheter, se déplacer, gérer le budget, recommencer le lendemain.
-              Cette charge mentale quotidienne, silencieuse mais réelle, épuise — et Juna Eats existe pour la supprimer.
+              Cette charge mentale quotidienne, silencieuse mais réelle, épuise, et Juna Eats existe pour la supprimer.
             </p>
             <p className="text-text-secondary text-base leading-relaxed max-w-2xl">
-              Notre mission : rendre les bons repas accessibles à tous, sans friction, sans galère, sans se donner de la peine.
-              Un abonnement, un prestataire de confiance, et votre repas est là — chaque jour.
+              Notre mission : rendre les bons repas accessibles à tous, sans friction, sans galère, sans vous prendre la tête.
+              Un abonnement ou un pass Le Juna, un prestataire de confiance, et votre repas est là.
             </p>
             <p className="text-text-secondary text-base leading-relaxed max-w-2xl">
               En même temps, nous croyons que les talents culinaires locaux méritent
@@ -597,10 +602,10 @@ export default function AboutPage() {
           <div className="flex flex-col items-center gap-4">
             <p className="text-[11px] font-bold uppercase tracking-widest text-accent">Rejoindre Juna Eats</p>
             <h2 className="text-3xl md:text-5xl font-bold text-white leading-tight">
-              Prêt à manger mieux,<br />sans se donner de la peine ?
+              Prêt à manger mieux,<br />sans vous prendre la tête ?
             </h2>
             <p className="text-white/60 text-base md:text-lg max-w-lg leading-relaxed">
-              Choisissez un prestataire près de chez vous. Abonnez-vous.
+              Choisissez un prestataire près de chez vous, abonnez-vous, ou achetez un pass Le Juna.
               Et laissez quelqu&apos;un d&apos;autre s&apos;occuper de vos repas.
             </p>
           </div>
@@ -617,9 +622,15 @@ export default function AboutPage() {
             </Link>
             <Link
               href="/explorer"
-              className="inline-flex items-center gap-2 h-14 px-8 text-white font-semibold rounded-2xl transition-all text-sm border border-white/20 hover:border-white/40 hover:bg-white/5"
+              className="inline-flex items-center gap-2 h-14 px-6 text-white font-semibold rounded-2xl transition-all text-sm border border-white/20 hover:border-white/40 hover:bg-white/5"
             >
               Explorer les abonnements
+            </Link>
+            <Link
+              href="/juna"
+              className="inline-flex items-center gap-2 h-14 px-6 text-white font-semibold rounded-2xl transition-all text-sm border border-white/20 hover:border-white/40 hover:bg-white/5"
+            >
+              Découvrir Le Juna
             </Link>
           </div>
 

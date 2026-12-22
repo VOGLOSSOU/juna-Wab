@@ -5,12 +5,14 @@ import Link from 'next/link'
 import { Hero } from '@/components/layout/hero'
 import { SubscriptionCard } from '@/components/cards/subscription-card'
 import { ProviderCard } from '@/components/cards/provider-card'
+import { JunaOfferCard } from '@/components/cards/juna-offer-card'
 import { SkeletonCard } from '@/components/ui/skeleton'
 import { useCityStore } from '@/lib/store/city'
 import { useAuthStore } from '@/lib/store/auth'
 import { useFavoritesStore } from '@/lib/store/favorites'
 import { getHome, getSubscriptions } from '@/lib/api/subscriptions'
-import type { HomeResponse, Subscription } from '@/types'
+import { getJunaOffers } from '@/lib/api/juna'
+import type { HomeResponse, Subscription, JunaOffer } from '@/types'
 
 export default function HomeClient() {
   const { selectedCity, hasChosen } = useCityStore()
@@ -19,6 +21,9 @@ export default function HomeClient() {
   const [data, setData] = useState<HomeResponse | null>(null)
   const [loading, setLoading] = useState(false)
   const [error, setError] = useState(false)
+
+  const [junaOffers, setJunaOffers] = useState<JunaOffer[]>([])
+  const [junaLoading, setJunaLoading] = useState(true)
 
   const [search, setSearch] = useState('')
   const [searchResults, setSearchResults] = useState<Subscription[]>([])
@@ -41,6 +46,15 @@ export default function HomeClient() {
       .finally(() => { if (current) setLoading(false) })
     return () => { current = false }
   }, [selectedCity, userId, favoriteRevision])
+
+  useEffect(() => {
+    let current = true
+    getJunaOffers()
+      .then(data => { if (current) setJunaOffers(data) })
+      .catch(() => { /* silencieux : section simplement masquée */ })
+      .finally(() => { if (current) setJunaLoading(false) })
+    return () => { current = false }
+  }, [])
 
   useEffect(() => {
     if (searchTimeout.current) clearTimeout(searchTimeout.current)
@@ -68,93 +82,35 @@ export default function HomeClient() {
       <div className="max-w-content mx-auto px-6 py-10 flex flex-col gap-12">
 
         {/* Le Juna - pass repas multi-restaurants */}
-        {!search.trim() && (
-          <section className="relative overflow-hidden rounded-xl border border-border bg-white px-6 py-12 sm:px-10 sm:py-16">
-            <div className="absolute -left-24 -top-24 w-72 h-72 rounded-full bg-primary/5 blur-3xl" aria-hidden="true" />
-            <div className="absolute -right-16 bottom-0 w-64 h-64 rounded-full bg-accent/10 blur-3xl" aria-hidden="true" />
-
-            <div className="relative grid grid-cols-1 lg:grid-cols-2 gap-12 items-center">
-
-              {/* Texte */}
-              <div className="flex flex-col gap-5 text-center lg:text-left items-center lg:items-start">
+        {!search.trim() && (junaLoading || junaOffers.length > 0) && (
+          <section className="flex flex-col gap-4">
+            <div className="flex items-end justify-between gap-4">
+              <div className="flex flex-col gap-1">
                 <span className="inline-flex items-center gap-1.5 text-primary text-xs font-bold uppercase tracking-[0.18em]">
                   <span className="w-1.5 h-1.5 rounded-full bg-accent flex-shrink-0" />
-                  Nouveau chez Juna Eats
+                  Le Juna
                 </span>
-                <h2 className="text-3xl sm:text-4xl font-bold text-text-primary leading-[1.1] tracking-tight">
-                  Un seul pass.<br />
-                  <span className="text-primary">Tous les restos que vous aimez.</span>
+                <h2 className="text-headline-large font-semibold text-text-primary">
+                  Un pass, plusieurs restaurants : voici les derniers disponibles
                 </h2>
-                <p className="text-text-secondary text-base sm:text-lg leading-relaxed max-w-md">
-                  Le Juna, c&apos;est votre pass repas prépayé : achetez vos plats en une fois,
-                  puis commandez-les quand vous voulez, chez qui vous voulez parmi nos
-                  restaurants partenaires. Aucun planning à respecter.
-                </p>
-
-                <div className="flex flex-col gap-3 w-full max-w-sm">
-                  {[
-                    { n: '01', text: 'Achetez votre pass en une fois, via Mobile Money' },
-                    { n: '02', text: 'Choisissez un plat, chez le resto qui vous tente' },
-                    { n: '03', text: 'Commandez autant de fois qu\u2019il vous reste de plats' },
-                  ].map((step) => (
-                    <div key={step.n} className="flex items-center gap-3 text-left">
-                      <span className="flex-shrink-0 w-7 h-7 rounded-full bg-primary-surface text-primary text-xs font-bold flex items-center justify-center">
-                        {step.n}
-                      </span>
-                      <span className="text-sm text-text-secondary">{step.text}</span>
-                    </div>
-                  ))}
-                </div>
-
-                <Link
-                  href="/juna"
-                  className="inline-flex items-center gap-2 bg-primary text-white font-semibold text-sm px-6 py-3.5 rounded-xl hover:bg-primary-light transition-colors mt-1"
-                >
-                  Découvrir Le Juna
-                  <span aria-hidden>→</span>
-                </Link>
               </div>
-
-              {/* Mockup du pass */}
-              <div className="relative flex justify-center lg:justify-end" aria-hidden="true">
-                <div className="relative w-full max-w-[300px] rounded-2xl bg-primary text-white shadow-lg overflow-hidden">
-                  <div className="absolute -right-8 -top-8 w-32 h-32 rounded-full bg-white/10" />
-                  <div className="relative flex items-center justify-between px-5 pt-5">
-                    <div className="flex items-center gap-2">
-                      <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="white" strokeWidth="1.8">
-                        <path d="M3 10a2 2 0 002-2 2 2 0 00-2-2V4a2 2 0 012-2h14a2 2 0 012 2v2a2 2 0 00-2 2 2 2 0 002 2v2a2 2 0 00-2 2 2 2 0 002 2v2a2 2 0 01-2 2H5a2 2 0 01-2-2v-2a2 2 0 002-2 2 2 0 00-2-2v-2z"/>
-                        <line x1="12" y1="4" x2="12" y2="20" strokeDasharray="2 2"/>
-                      </svg>
-                      <span className="font-bold text-sm tracking-wide">LE JUNA</span>
-                    </div>
-                    <span className="text-[10px] font-semibold uppercase tracking-widest text-white/70">Pass actif</span>
-                  </div>
-                  <div className="relative flex items-center gap-1 px-5 my-5" aria-hidden="true">
-                    {Array.from({ length: 18 }).map((_, i) => (
-                      <span key={i} className="w-1 h-1 rounded-full bg-white/25 flex-shrink-0" />
-                    ))}
-                  </div>
-                  <div className="relative px-5 flex items-end justify-between">
-                    <div>
-                      <p className="text-4xl font-extrabold leading-none">6<span className="text-lg font-semibold text-white/60">/8</span></p>
-                      <p className="text-xs text-white/70 mt-1">plats restants</p>
-                    </div>
-                    <div className="flex -space-x-2">
-                      {['A', 'K', 'M'].map((letter) => (
-                        <span key={letter} className="w-8 h-8 rounded-full bg-white/15 border-2 border-primary flex items-center justify-center text-xs font-bold">
-                          {letter}
-                        </span>
-                      ))}
-                    </div>
-                  </div>
-                  <div className="relative mt-5 px-5 py-3 bg-white/10 flex items-center justify-between text-xs">
-                    <span className="text-white/80">3 restaurants au choix</span>
-                    <span className="font-semibold">24 jours restants</span>
-                  </div>
-                </div>
-              </div>
-
+              <Link href="/juna" className="text-xs font-medium text-primary flex items-center gap-0.5 hover:gap-1.5 transition-all flex-shrink-0">
+                Voir tout <span aria-hidden>→</span>
+              </Link>
             </div>
+            {junaLoading ? (
+              <div className="flex gap-4 overflow-x-auto pb-2 -mx-6 px-6 hide-scrollbar">
+                {Array.from({ length: 4 }).map((_, i) => <div key={i} className="flex-shrink-0 w-[min(72vw,260px)] h-72 sm:w-64"><SkeletonCard /></div>)}
+              </div>
+            ) : (
+              <div className="flex gap-4 overflow-x-auto pb-2 -mx-6 px-6 hide-scrollbar">
+                {junaOffers.map((offer) => (
+                  <div key={offer.id} className="flex-shrink-0 w-[min(72vw,260px)] sm:w-64">
+                    <JunaOfferCard offer={offer} />
+                  </div>
+                ))}
+              </div>
+            )}
           </section>
         )}
 

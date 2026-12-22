@@ -4,7 +4,7 @@ import { BreadcrumbJsonLd } from '@/components/seo/breadcrumb-jsonld'
 
 export const metadata: Metadata = {
   title: 'Mentions légales',
-  description: "Mentions légales de Juna Eats — éditeur, hébergement, propriété intellectuelle et informations légales de la plateforme d'abonnements repas.",
+  description: "Mentions légales de Juna Eats : éditeur, hébergement, propriété intellectuelle et informations légales du service d'abonnements repas et de pass Le Juna.",
   keywords: 'mentions légales Juna Eats, éditeur, hébergement, ExternaLux6, informations légales',
   openGraph: {
     title: 'Juna Eats - Mentions légales',

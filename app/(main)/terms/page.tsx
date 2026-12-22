@@ -5,7 +5,7 @@ import Link from 'next/link'
 
 export const metadata: Metadata = {
   title: "Conditions Générales d'Utilisation",
-  description: "Consultez les conditions générales d'utilisation de Juna Eats. Droits, obligations et règles d'utilisation de la plateforme d'abonnements repas.",
+  description: "Consultez les conditions générales d'utilisation de Juna Eats. Droits, obligations et règles d'utilisation du service d'abonnements repas et de pass Le Juna.",
   keywords: "CGU Juna Eats, conditions d'utilisation, règles d'utilisation, abonnement repas, conditions générales",
   openGraph: {
     title: "Juna Eats - Conditions Générales d'Utilisation",
