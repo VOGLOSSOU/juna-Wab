@@ -90,3 +90,7 @@ html, body {
   .juna-draw { stroke-dasharray: none; }
   .juna-reveal { opacity: 1; transform: none; transition: none; }
 }
+
+@keyframes juna-caret { 0%, 49% { opacity: 1; } 50%, 100% { opacity: 0; } }
+.juna-caret { animation: juna-caret 1s steps(1) infinite; }
+@media (prefers-reduced-motion: reduce) { .juna-caret { animation: none; opacity: 0; } }

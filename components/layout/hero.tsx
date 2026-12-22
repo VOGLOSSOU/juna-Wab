@@ -1,10 +1,9 @@
 'use client'
 
-import { useState } from 'react'
+import { useEffect, useState } from 'react'
 import Image from 'next/image'
 import Link from 'next/link'
 import { useRouter } from 'next/navigation'
-import { useCityStore } from '@/lib/store/city'
 
 interface HeroProps {
   searchValue?: string
@@ -22,7 +21,6 @@ const PLATES = [
 export function Hero({ searchValue, onSearchChange }: HeroProps = {}) {
   const [internalSearch, setInternalSearch] = useState('')
   const router = useRouter()
-  const { selectedCity } = useCityStore()
 
   const isControlled = onSearchChange !== undefined
   const search = isControlled ? (searchValue ?? '') : internalSearch
@@ -54,21 +52,7 @@ export function Hero({ searchValue, onSearchChange }: HeroProps = {}) {
 
         {/* ── Texte ── */}
         <div className="flex flex-col items-start gap-6 min-w-0">
-          <div className="juna-rise flex flex-wrap items-center gap-2.5">
-            <span className="inline-flex items-center gap-2 rounded-full bg-white/10 border border-white/15 px-3.5 py-1.5 text-[11px] font-bold uppercase tracking-[0.16em] text-[#D9ECD6]">
-              <span className="h-1.5 w-1.5 rounded-full bg-accent" />
-              Le pass repas multi-restaurants
-            </span>
-            {selectedCity && (
-              <span className="inline-flex items-center gap-2 text-sm font-medium text-white/80">
-                <span className="relative flex h-2 w-2">
-                  <span className="animate-ping absolute inline-flex h-full w-full rounded-full bg-accent opacity-75" />
-                  <span className="relative inline-flex h-2 w-2 rounded-full bg-accent" />
-                </span>
-                {selectedCity.name}
-              </span>
-            )}
-          </div>
+          <Typewriter text="#LePassMultiResto" />
 
           <h1 className="juna-rise text-[40px] leading-[1.06] sm:text-5xl lg:text-[64px] font-bold tracking-tight" style={{ animationDelay: '80ms' }}>
             Un pass, plusieurs restos,{' '}
@@ -254,5 +238,37 @@ export function Hero({ searchValue, onSearchChange }: HeroProps = {}) {
         </svg>
       </button>
     </section>
+  )
+}
+
+// Hashtag qui s'écrit lettre par lettre à l'arrivée sur la page.
+function Typewriter({ text }: { text: string }) {
+  const [count, setCount] = useState(0)
+
+  useEffect(() => {
+    if (window.matchMedia('(prefers-reduced-motion: reduce)').matches) { setCount(text.length); return }
+    let i = 0
+    let timer: ReturnType<typeof setTimeout>
+    const tick = () => {
+      i += 1
+      setCount(i)
+      if (i < text.length) timer = setTimeout(tick, 85)
+    }
+    timer = setTimeout(tick, 450)
+    return () => clearTimeout(timer)
+  }, [text])
+
+  return (
+    <p className="inline-flex items-center rounded-full bg-white/10 border border-white/15 px-4 py-2 text-base sm:text-lg font-bold tracking-tight text-[#D9ECD6]" aria-label={text}>
+      <span aria-hidden className="relative">
+        {/* Le texte complet, invisible, réserve la place : pas de saut de mise en page */}
+        <span className="invisible">{text}</span>
+        <span className="absolute inset-0 whitespace-nowrap">
+          <span className="text-[#FF8A5C]">{text.slice(0, Math.min(count, 1))}</span>
+          {text.slice(1, count)}
+          <span className="juna-caret ml-0.5 inline-block h-[1.05em] w-[2px] translate-y-[0.15em] bg-[#FF8A5C]" />
+        </span>
+      </span>
+    </p>
   )
 }

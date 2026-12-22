@@ -4,7 +4,7 @@ import { useEffect, useRef, useState } from 'react'
 import Link from 'next/link'
 import { Hero } from '@/components/layout/hero'
 import { SubscriptionCard } from '@/components/cards/subscription-card'
-import { ProviderCard } from '@/components/cards/provider-card'
+import { AudienceSection } from '@/components/sections/audience'
 import { JunaOfferCard } from '@/components/cards/juna-offer-card'
 import { SkeletonCard } from '@/components/ui/skeleton'
 import { Reveal } from '@/components/ui/reveal'
@@ -261,29 +261,8 @@ export default function HomeClient() {
           </section>
         )}
 
-        {/* Prestataires de la ville */}
-        {hasChosen && !search.trim() && (loading || (data?.providers?.length ?? 0) > 0) && (
-          <section>
-            <div className="flex items-center justify-between mb-6">
-              <h2 className="text-headline-large font-semibold text-text-primary">
-                Prestataires{selectedCity ? ` à ${selectedCity.name}` : ''}
-              </h2>
-            </div>
-            {loading ? (
-              <div className="flex gap-4 overflow-x-auto pb-2 -mx-6 px-6 hide-scrollbar">
-                {Array.from({ length: 5 }).map((_, i) => (
-                  <div key={i} className="flex-shrink-0 w-36 h-44 bg-surface-grey rounded-2xl animate-pulse" />
-                ))}
-              </div>
-            ) : (
-              <div className="flex gap-4 overflow-x-auto pb-2 -mx-6 px-6 hide-scrollbar">
-                {data!.providers.map((provider) => (
-                  <ProviderCard key={provider.id} provider={provider} variant="card" />
-                ))}
-              </div>
-            )}
-          </section>
-        )}
+        {/* Pour qui ? */}
+        {!search.trim() && <AudienceSection />}
 
         {!hasChosen && (
           <div className="flex flex-col items-center gap-4 py-16 text-center">
