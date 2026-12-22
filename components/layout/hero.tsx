@@ -83,8 +83,8 @@ export function Hero({ searchValue, onSearchChange }: HeroProps = {}) {
             Fini le <span className="text-accent">&ldquo;qu&apos;est-ce que<br className="hidden md:block" /> je mange aujourd&apos;hui ?&rdquo;</span>
           </h1>
           <p className="text-white/85 text-lg md:text-xl max-w-2xl leading-relaxed drop-shadow">
-            Un abonnement qui vous livre chaque jour, ou un pass Le Juna à utiliser
-            quand l&apos;envie vous prend, chez le prestataire de votre choix.
+            Côté abonnement : votre repas livré, jour après jour.<br className="hidden md:block" />
+            Côté Le Juna : un pass pour changer de resto dès que l&apos;envie vous prend.
           </p>
         </div>
 

@@ -242,18 +242,31 @@ export default function AboutPage() {
                 Juna Eats, c&apos;est votre<br />cuisine du quartier.<br />
                 <span className="text-primary">Sans la cuisine.</span>
               </h2>
+              <p className="text-text-secondary text-base leading-relaxed">
+                Juna Eats connecte des particuliers à des cuisiniers, traiteurs et restaurateurs
+                locaux, de deux façons.
+              </p>
+
+              <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
+                <div className="flex flex-col gap-2 p-5 rounded-2xl bg-white border border-border">
+                  <span className="text-xs font-bold text-primary uppercase tracking-widest">L&apos;abonnement</span>
+                  <p className="text-text-secondary text-sm leading-relaxed">
+                    Vous choisissez un prestataire près de chez vous et une formule
+                    (petit-déjeuner, déjeuner, dîner, ou tout ça). C&apos;est réglé
+                    pour toute la durée choisie.
+                  </p>
+                </div>
+                <div className="flex flex-col gap-2 p-5 rounded-2xl bg-primary text-white">
+                  <span className="text-xs font-bold text-accent uppercase tracking-widest">Le Juna</span>
+                  <p className="text-white/85 text-sm leading-relaxed">
+                    Un pass repas prépayé, valable chez plusieurs restaurants partenaires
+                    à la fois. Vous achetez une fois, puis commandez quand l&apos;envie
+                    vous prend, chez qui vous voulez, sans planning imposé.
+                  </p>
+                </div>
+              </div>
+
               <div className="flex flex-col gap-4 text-text-secondary text-base leading-relaxed">
-                <p>
-                  Juna Eats connecte des particuliers à des cuisiniers, traiteurs et restaurateurs
-                  locaux, de deux façons. Un abonnement : vous choisissez un prestataire
-                  près de chez vous, une formule (petit-déjeuner, déjeuner, dîner, ou tout ça),
-                  et c&apos;est réglé pour toute la durée choisie.
-                </p>
-                <p>
-                  Ou Le Juna : un pass repas prépayé, valable chez plusieurs restaurants
-                  partenaires à la fois. Vous achetez une fois, puis vous commandez quand
-                  l&apos;envie vous prend, chez qui vous voulez, sans planning imposé.
-                </p>
                 <p>
                   Vous ne trouvez pas la formule idéale ? Proposez la vôtre directement
                   au prestataire de votre choix. Vous décrivez vos préférences, choisissez
