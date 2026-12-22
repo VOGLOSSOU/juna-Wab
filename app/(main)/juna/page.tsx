@@ -3,12 +3,12 @@ import JunaClient from './_juna-client'
 import { BreadcrumbJsonLd } from '@/components/seo/breadcrumb-jsonld'
 
 export const metadata: Metadata = {
-  title: 'Le Juna — le pass repas multi-restaurants',
-  description: 'Un seul pass, plusieurs restaurants. Achetez vos repas à l\'avance chez Juna Eats et commandez-les quand vous voulez, chez le prestataire de votre choix.',
+  title: 'Le Juna - un pass, tous les restos que vous aimez',
+  description: 'Achetez votre pass Le Juna en une fois, puis commandez vos plats quand vous voulez, chez le restaurant partenaire de votre choix. Sans planning imposé.',
   keywords: 'le juna, pass repas, abonnement multi-restaurants, Juna Eats, Junaeats, repas prépayés, livraison repas, traiteur local',
   openGraph: {
-    title: 'Le Juna — le pass repas multi-restaurants - Juna Eats',
-    description: 'Un seul pass, plusieurs restaurants. Achetez vos repas à l\'avance et commandez-les où vous voulez.',
+    title: 'Le Juna - un pass, tous les restos que vous aimez - Juna Eats',
+    description: 'Achetez votre pass Le Juna en une fois, puis commandez vos plats quand vous voulez, chez le restaurant de votre choix.',
     url: 'https://junaeats.com/juna',
     siteName: 'Juna Eats',
     locale: 'fr_FR',
@@ -17,8 +17,8 @@ export const metadata: Metadata = {
   },
   twitter: {
     card: 'summary_large_image',
-    title: 'Le Juna — le pass repas multi-restaurants - Juna Eats',
-    description: 'Un seul pass, plusieurs restaurants. Achetez vos repas à l\'avance et commandez-les où vous voulez.',
+    title: 'Le Juna - un pass, tous les restos que vous aimez - Juna Eats',
+    description: 'Achetez votre pass Le Juna en une fois, puis commandez vos plats quand vous voulez, chez le restaurant de votre choix.',
     images: ['/juna-logo.png'],
   },
   alternates: { canonical: 'https://junaeats.com/juna' },

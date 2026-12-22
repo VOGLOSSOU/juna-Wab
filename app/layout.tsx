@@ -8,8 +8,8 @@ export const metadata: Metadata = {
     default: 'Mangez bien, sans se donner de la peine - Juna Eats',
     template: '%s - Juna Eats',
   },
-  description: 'Découvrez et abonnez-vous aux meilleurs plans repas en Afrique de l\'Ouest. Traiteurs locaux, livraison à domicile ou retrait sur place. Paiement Mobile Money.',
-  keywords: 'abonnement repas, nourriture locale, livraison repas, traiteur, Bénin, Côte d\'Ivoire, Juna Eats, Junaeats, food delivery, repas à domicile, petit-déjeuner, déjeuner, dîner, plan alimentaire',
+  description: 'Juna Eats, c\'est l\'endroit où bien manger ne vous prend plus la tête. Abonnements repas et pass Le Juna chez des traiteurs locaux, livraison à domicile ou retrait sur place, paiement Mobile Money.',
+  keywords: 'le juna, pass repas, abonnement repas, nourriture locale, livraison repas, traiteur, Bénin, Côte d\'Ivoire, Juna Eats, Junaeats, food delivery, repas à domicile, petit-déjeuner, déjeuner, dîner, plan alimentaire',
   openGraph: {
     siteName: 'Juna Eats',
     locale: 'fr_FR',
@@ -48,7 +48,7 @@ const organizationJsonLd = {
   name: 'Juna Eats',
   url: 'https://junaeats.com',
   logo: 'https://junaeats.com/juna-logo.png',
-  description: "Plateforme d'abonnements repas en Afrique de l'Ouest. Prestataires locaux, livraison ou retrait, paiement Mobile Money.",
+  description: "L'endroit où bien manger ne prend plus la tête : abonnements repas et pass Le Juna chez des prestataires locaux, livraison ou retrait, paiement Mobile Money.",
   contactPoint: {
     '@type': 'ContactPoint',
     email: 'junaapp1@gmail.com',

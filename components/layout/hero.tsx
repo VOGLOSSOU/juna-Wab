@@ -54,7 +54,7 @@ export function Hero({ searchValue, onSearchChange }: HeroProps = {}) {
       <div className="absolute inset-0 bg-gradient-to-b from-black/50 via-black/40 to-black/75" />
 
       {/* Contenu centré */}
-      <div className="relative z-10 h-full flex flex-col items-center justify-center px-6 text-center gap-6">
+      <div className="relative z-10 h-full flex flex-col items-center justify-center px-6 text-center gap-4 md:gap-6">
 
         {/* Badge ville */}
         {selectedCity && (
@@ -67,14 +67,24 @@ export function Hero({ searchValue, onSearchChange }: HeroProps = {}) {
           </div>
         )}
 
+        {/* Accroche */}
+        <div className="flex items-center gap-2">
+          <span className="relative flex h-1.5 w-1.5 flex-shrink-0">
+            <span className="absolute inline-flex h-full w-full rounded-full bg-accent" />
+          </span>
+          <span className="text-white/90 text-xs font-bold uppercase tracking-[0.18em] drop-shadow">
+            Manger, sans vous prendre la tête
+          </span>
+        </div>
+
         {/* Titre principal */}
         <div className="flex flex-col gap-3">
           <h1 className="text-4xl md:text-6xl font-bold text-white leading-tight tracking-tight drop-shadow-lg">
             Fini le <span className="text-accent">&ldquo;qu&apos;est-ce que<br className="hidden md:block" /> je mange aujourd&apos;hui ?&rdquo;</span>
           </h1>
           <p className="text-white/85 text-lg md:text-xl max-w-2xl leading-relaxed drop-shadow">
-            Abonnez-vous aux meilleurs cuisiniers et traiteurs autour de vous,
-            ou proposez votre propre formule sur mesure. Livraison ou retrait, vous choisissez.
+            Un abonnement qui vous livre chaque jour, ou un pass Le Juna à utiliser
+            quand l&apos;envie vous prend, chez le prestataire de votre choix.
           </p>
         </div>
 
@@ -88,7 +98,7 @@ export function Hero({ searchValue, onSearchChange }: HeroProps = {}) {
               type="text"
               value={search}
               onChange={(e) => setSearch(e.target.value)}
-              placeholder="Rechercher un abonnement, un plat..."
+              placeholder="Rechercher un plat, un prestataire, un abonnement..."
               className="flex-1 h-14 text-text-primary text-sm bg-transparent outline-none placeholder:text-text-light"
             />
           </div>
@@ -102,6 +112,22 @@ export function Hero({ searchValue, onSearchChange }: HeroProps = {}) {
             </svg>
           </button>
         </form>
+
+        {/* Réassurance */}
+        <div className="hidden sm:flex flex-wrap items-center justify-center gap-x-5 gap-y-1.5 text-white/80 text-sm font-medium drop-shadow">
+          <span className="inline-flex items-center gap-1.5">
+            <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.5"><path d="m5 12 4 4L19 6"/></svg>
+            Prestataires vérifiés
+          </span>
+          <span className="inline-flex items-center gap-1.5">
+            <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.5"><path d="m5 12 4 4L19 6"/></svg>
+            Mobile Money
+          </span>
+          <span className="inline-flex items-center gap-1.5">
+            <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.5"><path d="m5 12 4 4L19 6"/></svg>
+            Livraison ou retrait
+          </span>
+        </div>
 
         {/* Lien app mobile */}
         <a

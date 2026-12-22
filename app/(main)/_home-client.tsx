@@ -67,32 +67,93 @@ export default function HomeClient() {
 
       <div className="max-w-content mx-auto px-6 py-10 flex flex-col gap-12">
 
-        {/* Le Juna — nouveau pass repas multi-restaurants */}
+        {/* Le Juna - pass repas multi-restaurants */}
         {!search.trim() && (
-          <section className="relative overflow-hidden rounded-2xl bg-primary px-6 py-10 sm:px-10 sm:py-12 flex flex-col sm:flex-row items-center gap-8">
-            <div className="absolute -right-10 -top-10 w-48 h-48 rounded-full bg-white/10" aria-hidden="true" />
-            <div className="absolute -right-4 bottom-0 w-24 h-24 rounded-full bg-accent/30" aria-hidden="true" />
-            <div className="relative flex-1 flex flex-col gap-4 text-center sm:text-left items-center sm:items-start">
-              <span className="inline-flex items-center gap-1.5 bg-white/15 text-white text-xs font-bold uppercase tracking-widest px-3 py-1.5 rounded-full">
-                Nouveau
-              </span>
-              <h2 className="text-2xl sm:text-3xl font-bold text-white">Le Juna</h2>
-              <p className="text-white/90 text-sm sm:text-base leading-relaxed max-w-md">
-                Un seul pass, plusieurs restaurants. Achetez vos repas à l&apos;avance et commandez-les quand vous voulez, où vous voulez parmi nos prestataires partenaires — sans engagement de planning.
-              </p>
-              <Link
-                href="/juna"
-                className="inline-flex items-center gap-2 bg-white text-primary font-semibold text-sm px-5 py-3 rounded-xl hover:bg-white/90 transition-colors"
-              >
-                Découvrir Le Juna
-                <span aria-hidden>→</span>
-              </Link>
-            </div>
-            <div className="relative flex-shrink-0 w-28 h-28 sm:w-36 sm:h-36 rounded-2xl bg-white/10 flex items-center justify-center">
-              <svg width="56" height="56" viewBox="0 0 24 24" fill="none" stroke="white" strokeWidth="1.6">
-                <path d="M3 10a2 2 0 002-2 2 2 0 00-2-2V4a2 2 0 012-2h14a2 2 0 012 2v2a2 2 0 00-2 2 2 2 0 002 2v2a2 2 0 00-2 2 2 2 0 002 2v2a2 2 0 01-2 2H5a2 2 0 01-2-2v-2a2 2 0 002-2 2 2 0 00-2-2v-2z"/>
-                <line x1="12" y1="4" x2="12" y2="20" strokeDasharray="2 2"/>
-              </svg>
+          <section className="relative overflow-hidden rounded-xl border border-border bg-white px-6 py-12 sm:px-10 sm:py-16">
+            <div className="absolute -left-24 -top-24 w-72 h-72 rounded-full bg-primary/5 blur-3xl" aria-hidden="true" />
+            <div className="absolute -right-16 bottom-0 w-64 h-64 rounded-full bg-accent/10 blur-3xl" aria-hidden="true" />
+
+            <div className="relative grid grid-cols-1 lg:grid-cols-2 gap-12 items-center">
+
+              {/* Texte */}
+              <div className="flex flex-col gap-5 text-center lg:text-left items-center lg:items-start">
+                <span className="inline-flex items-center gap-1.5 text-primary text-xs font-bold uppercase tracking-[0.18em]">
+                  <span className="w-1.5 h-1.5 rounded-full bg-accent flex-shrink-0" />
+                  Nouveau chez Juna Eats
+                </span>
+                <h2 className="text-3xl sm:text-4xl font-bold text-text-primary leading-[1.1] tracking-tight">
+                  Un seul pass.<br />
+                  <span className="text-primary">Tous les restos que vous aimez.</span>
+                </h2>
+                <p className="text-text-secondary text-base sm:text-lg leading-relaxed max-w-md">
+                  Le Juna, c&apos;est votre pass repas prépayé : achetez vos plats en une fois,
+                  puis commandez-les quand vous voulez, chez qui vous voulez parmi nos
+                  restaurants partenaires. Aucun planning à respecter.
+                </p>
+
+                <div className="flex flex-col gap-3 w-full max-w-sm">
+                  {[
+                    { n: '01', text: 'Achetez votre pass en une fois, via Mobile Money' },
+                    { n: '02', text: 'Choisissez un plat, chez le resto qui vous tente' },
+                    { n: '03', text: 'Commandez autant de fois qu\u2019il vous reste de plats' },
+                  ].map((step) => (
+                    <div key={step.n} className="flex items-center gap-3 text-left">
+                      <span className="flex-shrink-0 w-7 h-7 rounded-full bg-primary-surface text-primary text-xs font-bold flex items-center justify-center">
+                        {step.n}
+                      </span>
+                      <span className="text-sm text-text-secondary">{step.text}</span>
+                    </div>
+                  ))}
+                </div>
+
+                <Link
+                  href="/juna"
+                  className="inline-flex items-center gap-2 bg-primary text-white font-semibold text-sm px-6 py-3.5 rounded-xl hover:bg-primary-light transition-colors mt-1"
+                >
+                  Découvrir Le Juna
+                  <span aria-hidden>→</span>
+                </Link>
+              </div>
+
+              {/* Mockup du pass */}
+              <div className="relative flex justify-center lg:justify-end" aria-hidden="true">
+                <div className="relative w-full max-w-[300px] rounded-2xl bg-primary text-white shadow-lg overflow-hidden">
+                  <div className="absolute -right-8 -top-8 w-32 h-32 rounded-full bg-white/10" />
+                  <div className="relative flex items-center justify-between px-5 pt-5">
+                    <div className="flex items-center gap-2">
+                      <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="white" strokeWidth="1.8">
+                        <path d="M3 10a2 2 0 002-2 2 2 0 00-2-2V4a2 2 0 012-2h14a2 2 0 012 2v2a2 2 0 00-2 2 2 2 0 002 2v2a2 2 0 00-2 2 2 2 0 002 2v2a2 2 0 01-2 2H5a2 2 0 01-2-2v-2a2 2 0 002-2 2 2 0 00-2-2v-2z"/>
+                        <line x1="12" y1="4" x2="12" y2="20" strokeDasharray="2 2"/>
+                      </svg>
+                      <span className="font-bold text-sm tracking-wide">LE JUNA</span>
+                    </div>
+                    <span className="text-[10px] font-semibold uppercase tracking-widest text-white/70">Pass actif</span>
+                  </div>
+                  <div className="relative flex items-center gap-1 px-5 my-5" aria-hidden="true">
+                    {Array.from({ length: 18 }).map((_, i) => (
+                      <span key={i} className="w-1 h-1 rounded-full bg-white/25 flex-shrink-0" />
+                    ))}
+                  </div>
+                  <div className="relative px-5 flex items-end justify-between">
+                    <div>
+                      <p className="text-4xl font-extrabold leading-none">6<span className="text-lg font-semibold text-white/60">/8</span></p>
+                      <p className="text-xs text-white/70 mt-1">plats restants</p>
+                    </div>
+                    <div className="flex -space-x-2">
+                      {['A', 'K', 'M'].map((letter) => (
+                        <span key={letter} className="w-8 h-8 rounded-full bg-white/15 border-2 border-primary flex items-center justify-center text-xs font-bold">
+                          {letter}
+                        </span>
+                      ))}
+                    </div>
+                  </div>
+                  <div className="relative mt-5 px-5 py-3 bg-white/10 flex items-center justify-between text-xs">
+                    <span className="text-white/80">3 restaurants au choix</span>
+                    <span className="font-semibold">24 jours restants</span>
+                  </div>
+                </div>
+              </div>
+
             </div>
           </section>
         )}
@@ -271,8 +332,8 @@ export default function HomeClient() {
               </div>
               <div>
                 <div className="text-xs font-bold text-primary uppercase tracking-widest mb-1">{"Étape 2"}</div>
-                <h3 className="font-semibold text-text-primary mb-2">{"Souscrivez ou créez votre formule"}</h3>
-                <p className="text-sm text-text-secondary leading-relaxed">{"Choisissez un abonnement existant, ou proposez votre propre formule sur mesure directement au prestataire. Vous décidez des plats, de la durée et du mode de livraison."}</p>
+                <h3 className="font-semibold text-text-primary mb-2">{"Choisissez votre formule"}</h3>
+                <p className="text-sm text-text-secondary leading-relaxed">{"Un abonnement qui vous livre régulièrement, ou un pass Le Juna à utiliser à votre rythme chez plusieurs restaurants. À vous de voir ce qui vous convient."}</p>
               </div>
             </div>
             <div className="flex flex-col items-center text-center gap-4">
@@ -284,8 +345,8 @@ export default function HomeClient() {
               </div>
               <div>
                 <div className="text-xs font-bold text-primary uppercase tracking-widest mb-1">{"Étape 3"}</div>
-                <h3 className="font-semibold text-text-primary mb-2">{"Recevez vos repas, chaque jour"}</h3>
-                <p className="text-sm text-text-secondary leading-relaxed">{"Livraison à domicile ou retrait sur place — votre prestataire prépare vos repas quotidiennement. Payez via Mobile Money en quelques secondes."}</p>
+                <h3 className="font-semibold text-text-primary mb-2">{"Mangez quand ça vous arrange"}</h3>
+                <p className="text-sm text-text-secondary leading-relaxed">{"Livraison à domicile ou retrait sur place, selon vos envies. Vous réglez via Mobile Money en quelques secondes."}</p>
               </div>
             </div>
           </div>
@@ -294,7 +355,7 @@ export default function HomeClient() {
         {/* Pourquoi Juna Eats */}
         <section className="pb-4">
           <h2 className="text-2xl font-bold text-text-primary text-center mb-10">{"Pourquoi choisir Juna Eats ?"}</h2>
-          <div className="grid grid-cols-1 md:grid-cols-3 gap-6">
+          <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-6">
             <div className="flex flex-col gap-4 p-6 rounded-2xl border border-border bg-white hover:shadow-md transition-shadow">
               <div className="w-12 h-12 rounded-xl bg-primary-surface flex items-center justify-center">
                 <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="#1A5C2A" strokeWidth="1.8">
@@ -318,7 +379,19 @@ export default function HomeClient() {
               </div>
               <div>
                 <h3 className="font-semibold text-text-primary mb-1">{"Paiement Mobile Money"}</h3>
-                <p className="text-sm text-text-secondary leading-relaxed">{"Payez facilement avec MTN MoMo, Moov Money ou Orange Money. Rapide, simple, sécurisé."}</p>
+                <p className="text-sm text-text-secondary leading-relaxed">{"Payez facilement avec MTN MoMo, Moov Money ou Celtiis. Rapide, simple, sécurisé."}</p>
+              </div>
+            </div>
+            <div className="flex flex-col gap-4 p-6 rounded-2xl border border-border bg-white hover:shadow-md transition-shadow">
+              <div className="w-12 h-12 rounded-xl bg-primary-surface flex items-center justify-center">
+                <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="#1A5C2A" strokeWidth="1.8">
+                  <path d="M3 10a2 2 0 002-2 2 2 0 00-2-2V4a2 2 0 012-2h14a2 2 0 012 2v2a2 2 0 00-2 2 2 2 0 002 2v2a2 2 0 00-2 2 2 2 0 002 2v2a2 2 0 01-2 2H5a2 2 0 01-2-2v-2a2 2 0 002-2 2 2 0 00-2-2v-2z"/>
+                  <line x1="12" y1="4" x2="12" y2="20" strokeDasharray="2 2"/>
+                </svg>
+              </div>
+              <div>
+                <h3 className="font-semibold text-text-primary mb-1">{"Le Juna : liberté totale"}</h3>
+                <p className="text-sm text-text-secondary leading-relaxed">{"Un pass, plusieurs restaurants, aucun planning imposé. Changez d'envie, changez de resto, sans rien perdre."}</p>
               </div>
             </div>
             <div className="flex flex-col gap-4 p-6 rounded-2xl border border-border bg-white hover:shadow-md transition-shadow">
@@ -329,8 +402,8 @@ export default function HomeClient() {
                 </svg>
               </div>
               <div>
-                <h3 className="font-semibold text-text-primary mb-1">{"Formules entièrement sur mesure"}</h3>
-                <p className="text-sm text-text-secondary leading-relaxed">{"Vous ne trouvez pas l'abonnement idéal ? Proposez votre propre formule au prestataire de votre choix : les plats, la fréquence, la durée — il approuve en quelques clics."}</p>
+                <h3 className="font-semibold text-text-primary mb-1">{"Formules sur mesure"}</h3>
+                <p className="text-sm text-text-secondary leading-relaxed">{"Proposez votre propre formule à un prestataire : plats, fréquence, durée. Il valide en quelques clics."}</p>
               </div>
             </div>
           </div>
