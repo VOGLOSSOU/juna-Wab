@@ -158,9 +158,8 @@ export function Character({ skin, hair, hairColor = '#1E140E', outfit, top, acce
 
 const PEOPLE: { title: string; text: string; tag?: string; bg: string; blob: string; character: CharacterProps }[] = [
   {
-    title: 'Étudiants',
-    tag: 'En priorité',
-    text: 'Entre les cours et les révisions, loin de la cuisine familiale. Vos repas sont payés d’avance : vous mangez bien sans y penser chaque jour.',
+    title: 'Jeune personne',
+    text: 'Études, premier job ou petit budget, loin de la cuisine familiale. Vos repas sont payés d’avance : vous mangez bien sans y penser chaque jour.',
     bg: 'bg-[#FDEEE7]', blob: '#F9D3C2',
     character: { skin: '#7B4A26', hair: 'afro', outfit: 'hoodie', top: '#F4521E', prop: 'books' },
   },

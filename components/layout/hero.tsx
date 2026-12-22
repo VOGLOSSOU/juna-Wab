@@ -259,7 +259,7 @@ function Typewriter({ text }: { text: string }) {
   }, [text])
 
   return (
-    <p className="inline-flex items-center rounded-full bg-white/10 border border-white/15 px-4 py-2 text-base sm:text-lg font-bold tracking-tight text-[#D9ECD6]" aria-label={text}>
+    <p className="self-center inline-flex items-center text-lg sm:text-xl font-bold tracking-tight text-[#D9ECD6]" aria-label={text}>
       <span aria-hidden className="relative">
         {/* Le texte complet, invisible, réserve la place : pas de saut de mise en page */}
         <span className="invisible">{text}</span>
