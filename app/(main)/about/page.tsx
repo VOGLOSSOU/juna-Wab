@@ -2,17 +2,20 @@ import Link from 'next/link'
 import Image from 'next/image'
 import type { Metadata } from 'next'
 import { BreadcrumbJsonLd } from '@/components/seo/breadcrumb-jsonld'
+import { Reveal } from '@/components/ui/reveal'
 import nathanPortrait from '@/team/nathan-photo.jpg'
 import juniorPortrait from '@/team/junior.jpg'
 import frepelPortrait from '@/team/frepel.jpg'
 
+const DESCRIPTION = 'Juna Eats vend le Juna : un pass repas valable chez plusieurs restaurants de votre ville. Payé une fois en Mobile Money, aucun jour imposé. Les abonnements repas restent disponibles.'
+
 export const metadata: Metadata = {
   title: 'À propos',
-  description: 'Juna Eats connecte les Africains de l\'Ouest à des traiteurs locaux, par abonnement ou avec le pass Le Juna. Fini le stress du "qu\'est-ce que je mange ?". Mangez bien, sans vous prendre la tête.',
-  keywords: 'à propos Juna Eats, mission Juna Eats, abonnement repas, le juna, pass repas, traiteur local, Junaeats, Bénin, Côte d\'Ivoire, food delivery, budget repas, gain de temps',
+  description: DESCRIPTION,
+  keywords: 'à propos Juna Eats, le juna, pass repas, pass repas multi-restaurants, abonnement repas, restaurant partenaire, Junaeats, Bénin, Cotonou, Mobile Money',
   openGraph: {
-    title: 'À propos de Juna Eats - Mangez bien, sans vous prendre la tête',
-    description: 'Juna Eats connecte les Africains de l\'Ouest à des traiteurs locaux, par abonnement ou avec le pass Le Juna.',
+    title: 'À propos de Juna Eats - Un pass, plusieurs restos, les plats que vous voulez',
+    description: DESCRIPTION,
     url: 'https://junaeats.com/about',
     siteName: 'Juna Eats',
     locale: 'fr_FR',
@@ -22,43 +25,116 @@ export const metadata: Metadata = {
   twitter: {
     card: 'summary_large_image',
     title: 'À propos de Juna Eats',
-    description: 'Abonnements repas et pass Le Juna chez des traiteurs locaux en Afrique de l\'Ouest.',
+    description: DESCRIPTION,
     images: ['/juna-logo.png'],
   },
   alternates: { canonical: 'https://junaeats.com/about' },
 }
 
-function SectionLabel({ children, center }: { children: React.ReactNode; center?: boolean }) {
+/* ── Contenu ── */
+
+const VALUES: { title: string; text: string; icon: React.ReactNode }[] = [
+  {
+    title: 'Le choix, à chaque repas',
+    text: 'Votre Juna contient des plats de plusieurs restaurants. Le même plat tous les jours ou un autre à chaque fois : c’est vous qui décidez.',
+    icon: <path d="M3 11h18M5 11a7 7 0 0 0 14 0M12 4v3M8 5l1 2M16 5l-1 2" />,
+  },
+  {
+    title: 'Aucun jour imposé',
+    text: 'Vous mangez les jours que vous voulez et vous en sautez autant que vous voulez, tant que votre pass est valide.',
+    icon: <><rect x="3" y="5" width="18" height="16" rx="3" /><path d="M3 10h18M8 3v4M16 3v4" /></>,
+  },
+  {
+    title: 'Un budget connu d’avance',
+    text: 'Vous payez une seule fois en Mobile Money. Ensuite, chaque commande est simplement déduite de votre pass.',
+    icon: <><rect x="2" y="6" width="20" height="13" rx="3" /><path d="M2 10h20M6 15h4" /></>,
+  },
+  {
+    title: 'Rien à composer',
+    text: 'Pas de formule à monter, pas de planning. Quand vous avez faim, vous choisissez un plat inclus et vous commandez.',
+    icon: <path d="m5 12 4 4L19 6" />,
+  },
+  {
+    title: 'Aucun plat perdu',
+    text: 'Si un restaurant refuse ou annule votre commande, le plat revient sur votre Juna. Vous le recommandez où vous voulez.',
+    icon: <><path d="M3 12a9 9 0 1 0 3-6.7" /><path d="M3 4v5h5" /></>,
+  },
+  {
+    title: 'Toujours sous les yeux',
+    text: 'Plats restants et date de fin sont affichés en permanence. Livraison ou retrait, selon ce que propose le restaurant.',
+    icon: <><circle cx="12" cy="12" r="9" /><path d="M12 7v5l3 2" /></>,
+  },
+]
+
+const STEPS = [
+  { title: 'Vous achetez votre Juna', text: 'Dans l’application ou sur le site, en une fois, en Mobile Money.' },
+  { title: 'Vous voyez tout ce qu’il contient', text: 'Tous les plats inclus, avec leurs restaurants.' },
+  { title: 'Vous commandez quand vous avez faim', text: 'Un plat inclus, chez le restaurant de votre choix.' },
+  { title: 'Vous montrez, vous confirmez', text: 'Vous présentez votre commande à la remise, puis vous confirmez la réception.' },
+]
+
+const EXAMPLE = [
+  { label: 'Prix', value: '6 000 F', note: 'payés une seule fois' },
+  { label: 'Plats', value: '6', note: 'à choisir parmi 30, chez plusieurs restaurants' },
+  { label: 'Validité', value: '30 jours', note: 'vous mangez les jours que vous voulez' },
+]
+
+const LEARNED = {
+  restaurants: [
+    'Ils devaient créer eux-mêmes leurs formules et leurs abonnements. Ça prend du temps, et beaucoup n’y arrivaient pas.',
+    'On leur demandait de baisser leurs prix pour rendre leurs offres attractives, alors qu’ils voulaient simplement vendre leurs plats.',
+  ],
+  clients: [
+    'Beaucoup ne comprenaient pas directement ce qu’est un abonnement repas.',
+    'L’abonnement oblige à suivre chaque jour prévu, même malade, en déplacement ou indisponible.',
+    'On reste limité aux plats d’un seul restaurant, même le jour où on a envie d’autre chose.',
+  ],
+}
+
+const COMPARE: [string, string, string][] = [
+  ['Restaurants', 'Un seul', 'Plusieurs'],
+  ['Jours', 'Fixés à l’avance', 'Libres'],
+  ['Plats', 'Ceux d’un restaurant', 'Une sélection de plusieurs'],
+  ['Pour le restaurant', 'Créer et gérer ses formules', 'Ajouter ses plats, c’est tout'],
+]
+
+const FOR_RESTAURANTS = [
+  { title: 'Vous ajoutez vos plats', text: 'Comme vous le faites déjà sur Juna Eats. Aucune formule à créer, aucun prix à négocier.' },
+  { title: 'Juna Eats compose les pass', text: 'Nous choisissons les plats qui entrent dans chaque Juna et nous le vendons.' },
+  { title: 'Vous recevez des commandes normales', text: 'De clients qui ont déjà payé leurs repas, et qui découvrent votre cuisine.' },
+  { title: 'Vous êtes payé chaque soir', text: 'En une fois, pour toutes vos commandes livrées du jour : 95 % du prix de chaque plat.' },
+]
+
+const TEAM = [
+  { name: 'Nathan VOGLOSSOU', role: 'Cofondateur & CEO', specialty: 'Direction · Développement · Vente', portrait: nathanPortrait },
+  { name: 'Junior AZONNOUDO', role: 'Cofondateur & CTO', specialty: 'Direction technique · Développement', portrait: juniorPortrait },
+  { name: 'Frepel ASSAN', role: 'Cofondateur & CMO', specialty: 'Communication · Réseaux sociaux', portrait: frepelPortrait },
+]
+
+/* ── Petits composants ── */
+
+function Eyebrow({ children, light, center }: { children: React.ReactNode; light?: boolean; center?: boolean }) {
   return (
-    <p className={`text-[11px] font-bold uppercase tracking-widest text-primary mb-3 ${center ? 'text-center' : ''}`}>
+    <p className={`inline-flex items-center gap-2 text-[11px] font-bold uppercase tracking-[0.18em] mb-4 ${light ? 'text-[#D9ECD6]' : 'text-primary'} ${center ? 'justify-center' : ''}`}>
+      <span className="h-1.5 w-1.5 rounded-full bg-accent" />
       {children}
     </p>
   )
 }
 
-function ValueCard({ icon, title, text }: { icon: React.ReactNode; title: string; text: string }) {
+function Check({ className = '' }: { className?: string }) {
   return (
-    <div className="flex flex-col gap-3 p-6 bg-white rounded-2xl border border-border">
-      <div className="w-11 h-11 rounded-xl bg-primary-surface flex items-center justify-center text-primary">
-        {icon}
-      </div>
-      <h3 className="font-semibold text-text-primary">{title}</h3>
-      <p className="text-sm text-text-secondary leading-relaxed">{text}</p>
-    </div>
+    <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="3.2" strokeLinecap="round" strokeLinejoin="round" className={className} aria-hidden>
+      <path d="m5 12 4 4L19 6" />
+    </svg>
   )
 }
 
-function Step({ number, title, text }: { number: string; title: string; text: string }) {
+function Arrow() {
   return (
-    <div className="flex gap-4">
-      <div className="flex-shrink-0 w-10 h-10 rounded-full bg-primary flex items-center justify-center text-white font-bold text-sm">
-        {number}
-      </div>
-      <div className="flex flex-col gap-1 pt-1">
-        <h3 className="font-semibold text-text-primary">{title}</h3>
-        <p className="text-sm text-text-secondary leading-relaxed">{text}</p>
-      </div>
-    </div>
+    <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.5" className="transition-transform group-hover:translate-x-0.5" aria-hidden>
+      <line x1="5" y1="12" x2="19" y2="12" /><polyline points="12 5 19 12 12 19" />
+    </svg>
   )
 }
 
@@ -72,476 +148,317 @@ export default function AboutPage() {
     <div className="flex flex-col">
 
       {/* ── HERO ── */}
-      <section className="relative min-h-[580px] flex flex-col items-center justify-center overflow-hidden bg-[#0d2e18]">
-        <div className="absolute inset-0">
-          <Image
-            src="/plat-2.png"
-            alt=""
-            fill
-            className="object-cover object-center opacity-20"
-            sizes="100vw"
-            priority
-          />
-        </div>
-        <div className="relative z-10 flex flex-col items-center text-center gap-6 px-6 py-24 max-w-3xl mx-auto">
-          <p className="text-[11px] font-bold uppercase tracking-widest text-accent">À propos de Juna Eats</p>
-          <h1 className="text-4xl md:text-6xl font-bold text-white leading-tight tracking-tight">
-            On a résolu<br />un problème quotidien.
+      <section className="relative overflow-hidden bg-primary-dark text-white">
+        <div aria-hidden className="absolute inset-0 bg-[radial-gradient(80%_90%_at_50%_0%,#2E7D40_0%,#1A5C2A_40%,#0F3D1A_80%)]" />
+        <div aria-hidden className="absolute -left-40 bottom-[-220px] h-[480px] w-[480px] rounded-full bg-[radial-gradient(circle,rgba(244,82,30,0.28),transparent_62%)]" />
+        <div aria-hidden className="absolute inset-0 opacity-60 bg-[repeating-linear-gradient(135deg,rgba(255,255,255,0.025)_0_2px,transparent_2px_14px)]" />
+
+        <div className="relative z-10 max-w-4xl mx-auto px-6 pt-20 pb-24 md:pt-28 md:pb-32 flex flex-col items-center text-center">
+          <div className="juna-rise"><Eyebrow light>À propos de Juna Eats</Eyebrow></div>
+          <h1 className="juna-rise text-4xl sm:text-5xl md:text-[64px] font-bold leading-[1.06] tracking-tight" style={{ animationDelay: '80ms' }}>
+            Bien manger,{' '}
+            <span className="text-[#FF8A5C]">
+              sans vous prendre la{' '}
+              <span className="relative inline-block">
+                tête.
+                <svg aria-hidden viewBox="0 0 300 16" preserveAspectRatio="none" className="absolute left-0 -bottom-2 h-3 w-full text-accent">
+                  <path className="juna-draw" d="M3 11 C 70 3, 150 3, 297 9" fill="none" stroke="currentColor" strokeWidth="4" strokeLinecap="round" />
+                </svg>
+              </span>
+            </span>
           </h1>
-          <p className="text-white/75 text-lg md:text-xl max-w-xl leading-relaxed">
-            Chaque jour, des millions de personnes perdent du temps, de l&apos;énergie
-            et de l&apos;argent sur une seule question :{' '}
-            <em className="text-white/90 not-italic font-medium">&ldquo;Qu&apos;est-ce que je mange aujourd&apos;hui ?&rdquo;</em>
+          <p className="juna-rise mt-8 max-w-2xl text-lg md:text-xl leading-relaxed text-white/80" style={{ animationDelay: '160ms' }}>
+            Juna Eats vend <strong className="font-semibold text-white">le Juna</strong> : un pass repas valable chez
+            plusieurs restaurants et cuisiniers de votre ville. Vous l&apos;achetez une fois, puis vous commandez
+            ce que vous voulez, chez qui vous voulez, quand vous voulez, jusqu&apos;à la fin de votre pass.
           </p>
-        </div>
 
-        {/* Flèche scroll animée */}
-        <div className="relative z-10 pb-10 flex flex-col items-center gap-1">
-          <span className="text-white/40 text-xs tracking-wide">Découvrir</span>
-          <div className="animate-bounce">
-            <svg width="28" height="28" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" className="text-white/50">
-              <polyline points="6 9 12 15 18 9"/>
-            </svg>
+          <div className="juna-rise mt-10 grid w-full max-w-2xl grid-cols-3 overflow-hidden rounded-2xl border border-white/15 bg-white/[0.06] backdrop-blur-sm" style={{ animationDelay: '240ms' }}>
+            {[
+              { big: '1', small: 'seul paiement' },
+              { big: 'Plusieurs', small: 'restaurants' },
+              { big: '0', small: 'jour imposé' },
+            ].map((item, i) => (
+              <div key={item.small} className={`flex flex-col items-center gap-1 px-3 py-5 ${i > 0 ? 'border-l border-white/15' : ''}`}>
+                <span className="text-2xl sm:text-3xl font-extrabold tracking-tight">{item.big}</span>
+                <span className="text-xs sm:text-sm text-white/70">{item.small}</span>
+              </div>
+            ))}
+          </div>
+
+          <div className="juna-rise mt-10 flex flex-col sm:flex-row gap-3 w-full sm:w-auto" style={{ animationDelay: '320ms' }}>
+            <Link href="/juna" className="group inline-flex h-14 items-center justify-center gap-2.5 rounded-2xl bg-white px-7 text-[15px] font-bold text-primary shadow-lg shadow-black/20 transition hover:bg-primary-surface">
+              Voir les pass Le Juna <Arrow />
+            </Link>
+            <a href="#valeur" className="inline-flex h-14 items-center justify-center rounded-2xl border border-white/25 px-6 text-[15px] font-semibold text-white transition hover:border-white/50 hover:bg-white/5">
+              Ce que le Juna change
+            </a>
           </div>
         </div>
       </section>
 
-      {/* ── NOTRE HISTOIRE ── */}
-      <section aria-labelledby="our-story-title" className="bg-[#F7F5EF] py-16 md:py-24 lg:py-32">
+      {/* ── PROPOSITION DE VALEUR ── */}
+      <section id="valeur" className="scroll-mt-16 bg-white py-20 md:py-28">
         <div className="max-w-content mx-auto px-6">
-          <div className="grid grid-cols-1 gap-10 lg:grid-cols-[minmax(0,0.8fr)_minmax(0,1.5fr)] lg:gap-20 items-start">
-            <div className="lg:sticky lg:top-28">
-              <SectionLabel>Notre histoire</SectionLabel>
-              <h2 id="our-story-title" className="max-w-md text-4xl md:text-5xl font-bold text-text-primary leading-[1.15] tracking-tight">
-                L&apos;histoire derrière{' '}
-                <span className="font-serif font-normal italic text-primary">Juna Eats.</span>
-              </h2>
-              <p className="mt-6 max-w-xs text-sm leading-7 text-text-secondary">
-                Un voyage à préparer. Une idée dans un cahier.
-              </p>
-              <p className="mt-8 text-xs font-medium uppercase tracking-[0.18em] text-primary">
-                Par Nathan VOGLOSSOU
-              </p>
-            </div>
-            <figure className="min-w-0">
-              <span aria-hidden="true" className="block h-20 select-none font-serif text-[140px] leading-none text-primary/25 md:h-24 md:text-[180px]">
-                &ldquo;
-              </span>
-              <blockquote className="flex flex-col gap-6 text-[#55584F] text-[15px] leading-7 md:text-base md:leading-8">
-              <p className="text-lg leading-8 text-text-primary md:text-xl md:leading-9">
-                Junior AZONNOUDO et moi nous sommes rencontrés à l&apos;université. Depuis,
-                nous avons toujours aimé travailler ensemble et porter des projets communs.
-                Notre projet de fin d&apos;études en informatique s&apos;appelait déjà{' '}
-                <strong className="text-text-primary">Juna, pour Junior et Nathan.</strong>
-              </p>
-              <p>
-                Un matin, pendant notre stage de fin de formation, je lui ai proposé de partir
-                à Lomé. L&apos;idée était de nous retirer dans une autre ville pour nous consacrer
-                pleinement à ce projet. En lui expliquant mon plan, j&apos;ai précisé une chose :
-                je ne voulais surtout pas emporter de casseroles ni d&apos;ustensiles de cuisine.
-                Je voulais qu&apos;on voyage léger, avec seulement nos ordinateurs de travail.
-              </p>
-              <p>
-                C&apos;est au cours de cette discussion que l&apos;idée m&apos;est venue,
-                comme une évidence :
-              </p>
-              <p className="py-4 font-serif text-2xl italic text-primary leading-relaxed md:py-6 md:text-3xl md:leading-relaxed">
-                &ldquo;Junior, j&apos;ai une idée ! Et si on créait une application qui nous
-                permettrait, une fois sur place, de découvrir des abonnements repas et
-                d&apos;y souscrire depuis notre logement ? Ensuite, on choisirait d&apos;aller
-                chercher nos repas ou de se faire livrer !&rdquo;
-              </p>
-              <details className="group">
-                <summary className="flex min-h-12 w-fit cursor-pointer list-none items-center gap-3 rounded-full bg-primary/5 px-5 py-3 text-sm font-semibold text-primary transition-colors hover:bg-primary/10 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-primary [&::-webkit-details-marker]:hidden">
-                  <span className="group-open:hidden">Lire la suite de notre histoire</span>
-                  <span className="hidden group-open:inline">Réduire le récit</span>
-                  <svg aria-hidden="true" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" className="shrink-0 transition-transform group-open:rotate-180 motion-reduce:transition-none">
-                    <polyline points="6 9 12 15 18 9" />
-                  </svg>
-                </summary>
-                <div className="mt-8 flex flex-col gap-6">
-              <p>
-                J&apos;ai couru chercher un cahier pour noter l&apos;idée telle qu&apos;elle venait
-                de m&apos;apparaître. Puis j&apos;ai dit à Junior que, comme pour nos précédents
-                projets, je voulais construire celui-ci avec lui. Et je voulais l&apos;appeler
-                Juna. Nous savions que notre projet de fin d&apos;études ne se poursuivrait pas
-                après la formation ; ce nom allait désormais porter une nouvelle aventure.
-                C&apos;est ainsi qu&apos;est né le concept de base de Juna Eats.
-              </p>
-              <p>
-                La possibilité de composer son propre abonnement est arrivée plus tard,
-                pendant le développement : si un utilisateur ne trouvait pas la formule
-                qui lui convenait, il pourrait en proposer une et la soumettre au prestataire.
-                Nous avons continué à construire le produit en échangeant directement avec
-                ses futurs utilisateurs et en intégrant leurs retours au fur et à mesure.
-              </p>
-              <p>
-                Pour me consacrer entièrement à Juna Eats, j&apos;ai choisi de reporter
-                d&apos;un an mes études de master. J&apos;ai aussi fait des voyages spécialement
-                pour rencontrer les utilisateurs sur le terrain, discuter avec eux et
-                comprendre leurs habitudes. Ces échanges nous ont appris que beaucoup
-                auraient aimé pouvoir s&apos;abonner aux repas de leur vendeur de nourriture
-                préféré.
-              </p>
-              <p>
-                Aujourd&apos;hui, Juna Eats est un produit que des personnes utilisent pour
-                répondre à un vrai besoin du quotidien. Il continue de grandir, jour après
-                jour, avec elles. Tout est parti d&apos;une conversation entre Junior et moi,
-                d&apos;un voyage que nous préparions et d&apos;une idée notée dans un cahier.
-              </p>
-                </div>
-              </details>
-              </blockquote>
-              <span aria-hidden="true" className="mt-2 block h-16 select-none text-right font-serif text-[120px] leading-none text-primary/25">
-                &rdquo;
-              </span>
-            </figure>
-          </div>
-        </div>
-      </section>
-
-      {/* ── UN BESOIN PARTAGÉ ── */}
-      <section className="bg-white py-24">
-        <div className="max-w-content mx-auto px-6">
-          <div className="max-w-3xl mx-auto flex flex-col items-center text-center gap-6">
-            <SectionLabel center>Un besoin partagé</SectionLabel>
-            <h2 className="text-3xl md:text-4xl font-bold text-text-primary leading-tight">
-              Notre question était aussi<br />
-              <span className="text-primary">celle de beaucoup d&apos;autres.</span>
+          <Reveal className="max-w-3xl">
+            <Eyebrow>Notre proposition</Eyebrow>
+            <h2 className="text-3xl md:text-5xl font-bold text-text-primary leading-[1.1] tracking-tight">
+              Vos repas payés d&apos;avance.{' '}
+              <span className="text-primary">Le choix, lui, reste à vous.</span>
             </h2>
-            <div className="flex flex-col gap-4 text-text-secondary text-base leading-relaxed text-left">
-              <p>
-                Au fil de nos échanges avec les utilisateurs, nous avons compris que ce besoin
-                dépassait largement notre projet de voyage. Beaucoup souhaitaient pouvoir{' '}
-                <strong className="text-text-primary">s&apos;abonner aux repas de leur vendeur préféré</strong>,
-                au lieu de commander au jour le jour.
-              </p>
-              <p>
-                Pour un étudiant entre les cours et les révisions, un stagiaire loin de chez lui
-                ou un professionnel pris par son travail, organiser ses repas demande du temps
-                et un budget à anticiper. Même lorsqu&apos;on sait où bien manger, il reste
-                à s&apos;organiser chaque jour.
-              </p>
-              <p>
-                Les cuisiniers sont là. Les habitudes et les préférences aussi. Ce qui manquait
-                aux personnes rencontrées, c&apos;était un moyen simple de prévoir leurs repas
-                auprès de ceux qu&apos;elles choisissent.
-              </p>
+            <p className="mt-6 max-w-2xl text-base md:text-lg leading-relaxed text-text-secondary">
+              Un Juna couvre un nombre de plats défini, choisis parmi une sélection de plusieurs restaurants,
+              et il est valable pendant une durée donnée. Selon le pass, il peut aussi inclure des jus,
+              boissons, desserts ou compléments.
+            </p>
+          </Reveal>
+
+          <div className="mt-14 grid grid-cols-1 lg:grid-cols-[minmax(0,1fr)_380px] gap-8 lg:gap-12 items-start">
+            <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
+              {VALUES.map((value, i) => (
+                <Reveal key={value.title} delay={(i % 2) * 90}>
+                  <article className="group h-full rounded-2xl border border-border bg-white p-6 transition hover:-translate-y-0.5 hover:border-primary/30 hover:shadow-[0_14px_40px_-18px_rgba(26,92,42,0.35)]">
+                    <span className="flex h-11 w-11 items-center justify-center rounded-xl bg-primary-surface text-primary transition-colors group-hover:bg-primary group-hover:text-white">
+                      <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" aria-hidden>{value.icon}</svg>
+                    </span>
+                    <h3 className="mt-5 text-lg font-semibold text-text-primary">{value.title}</h3>
+                    <p className="mt-2 text-sm leading-relaxed text-text-secondary">{value.text}</p>
+                  </article>
+                </Reveal>
+              ))}
             </div>
-          </div>
-        </div>
-      </section>
 
-      {/* ── LA RÉPONSE ── */}
-      <section className="bg-surface-grey py-24">
-        <div className="max-w-content mx-auto px-6">
-          <div className="grid grid-cols-1 lg:grid-cols-2 gap-16 items-center">
-            <div className="flex flex-col gap-6">
-              <SectionLabel>Notre réponse</SectionLabel>
-              <h2 className="text-3xl md:text-4xl font-bold text-text-primary leading-tight">
-                Juna Eats, c&apos;est votre<br />cuisine du quartier.<br />
-                <span className="text-primary">Sans la cuisine.</span>
-              </h2>
-              <p className="text-text-secondary text-base leading-relaxed">
-                Juna Eats connecte des particuliers à des cuisiniers, traiteurs et restaurateurs
-                locaux, de deux façons.
-              </p>
-
-              <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
-                <div className="flex flex-col gap-2 p-5 rounded-2xl bg-white border border-border">
-                  <span className="text-xs font-bold text-primary uppercase tracking-widest">L&apos;abonnement</span>
-                  <p className="text-text-secondary text-sm leading-relaxed">
-                    Vous choisissez un prestataire près de chez vous et une formule
-                    (petit-déjeuner, déjeuner, dîner, ou tout ça). C&apos;est réglé
-                    pour toute la durée choisie.
+            {/* Exemple de pass */}
+            <Reveal className="lg:sticky lg:top-24">
+              <aside className="relative overflow-hidden rounded-[24px] p-7 text-white shadow-2xl shadow-primary/30 bg-[radial-gradient(120%_90%_at_0%_0%,#2E7D40_0%,#1A5C2A_45%,#0F3D1A_100%)]">
+                <div aria-hidden className="absolute inset-0 bg-[repeating-linear-gradient(135deg,rgba(255,255,255,0.035)_0_2px,transparent_2px_10px)]" />
+                <div aria-hidden className="absolute -right-16 -top-16 h-48 w-48 rounded-full bg-[radial-gradient(circle,rgba(244,82,30,0.5),transparent_65%)]" />
+                <div className="relative">
+                  <div className="flex items-center gap-2.5">
+                    <span className="flex h-9 w-9 items-center justify-center overflow-hidden rounded-xl bg-white">
+                      <Image src="/juna-logo.png" alt="" width={26} height={26} className="object-contain" />
+                    </span>
+                    <span className="text-[11px] font-bold tracking-[0.14em] text-primary-surface">EXEMPLE DE JUNA</span>
+                  </div>
+                  <dl className="mt-7 flex flex-col">
+                    {EXAMPLE.map(row => (
+                      <div key={row.label} className="flex items-baseline justify-between gap-4 border-b border-dashed border-white/25 py-4 first:pt-0">
+                        <dt className="text-[11px] uppercase tracking-wide text-[#A9CCA6]">{row.label}</dt>
+                        <dd className="text-right">
+                          <span className="block text-2xl font-extrabold tracking-tight">{row.value}</span>
+                          <span className="block text-xs text-[#D9ECD6]">{row.note}</span>
+                        </dd>
+                      </div>
+                    ))}
+                  </dl>
+                  <p className="mt-5 text-sm leading-relaxed text-white/80">
+                    À la fin, le pass expire à la date prévue. Vous en reprenez un quand vous voulez.
+                  </p>
+                  <Link href="/juna" className="group mt-6 inline-flex h-12 w-full items-center justify-center gap-2 rounded-xl bg-white text-sm font-bold text-primary transition hover:bg-primary-surface">
+                    Voir les pass disponibles <Arrow />
+                  </Link>
+                  <p className="mt-4 text-[11px] leading-relaxed text-white/55">
+                    Exemple illustratif. Le prix, les plats, le type de repas et la durée sont fixés par Juna Eats pour chaque pass.
                   </p>
                 </div>
-                <div className="flex flex-col gap-2 p-5 rounded-2xl bg-primary text-white">
-                  <span className="text-xs font-bold text-accent uppercase tracking-widest">Le Juna</span>
-                  <p className="text-white/85 text-sm leading-relaxed">
-                    Un pass repas prépayé, valable chez plusieurs restaurants partenaires
-                    à la fois. Vous achetez une fois, puis commandez quand l&apos;envie
-                    vous prend, chez qui vous voulez, sans planning imposé.
-                  </p>
-                </div>
-              </div>
-
-              <div className="flex flex-col gap-4 text-text-secondary text-base leading-relaxed">
-                <p>
-                  Vous ne trouvez pas la formule idéale ? Proposez la vôtre directement
-                  au prestataire de votre choix. Vous décrivez vos préférences, choisissez
-                  vos plats et la durée, le prestataire valide, et c&apos;est parti.
-                </p>
-                <p>
-                  Dans tous les cas, vous ne réfléchissez plus. Votre repas vous attend,
-                  préparé par quelqu&apos;un qui sait cuisiner. Livré chez vous ou disponible
-                  à récupérer sur place, vous choisissez.
-                </p>
-                <p>
-                  <strong className="text-text-primary">Une seule décision. Des semaines de tranquillité.</strong>
-                </p>
-              </div>
-            </div>
-            <div className="relative h-80 lg:h-[420px] rounded-2xl overflow-hidden bg-[#0d2e18]">
-              <Image
-                src="/plat-1.png"
-                alt="Un repas préparé par un prestataire Juna Eats"
-                fill
-                sizes="(max-width: 1024px) 100vw, 50vw"
-                className="object-cover opacity-80"
-              />
-              <div className="absolute inset-0 bg-gradient-to-t from-black/60 to-transparent" />
-              <div className="absolute bottom-6 left-6 right-6">
-                <p className="text-white font-semibold">Des repas faits avec soin.</p>
-                <p className="text-white/70 text-sm mt-1">Par des cuisiniers locaux que vous pouvez voir et choisir.</p>
-              </div>
-            </div>
+              </aside>
+            </Reveal>
           </div>
         </div>
       </section>
 
       {/* ── COMMENT ÇA MARCHE ── */}
-      <section className="bg-white py-24">
+      <section className="bg-primary-surface py-20 md:py-24">
         <div className="max-w-content mx-auto px-6">
-          <div className="max-w-2xl mx-auto">
-            <div className="text-center mb-12">
-              <SectionLabel center>Comment ça marche</SectionLabel>
-              <h2 className="text-3xl font-bold text-text-primary">
-                Trois étapes. C&apos;est tout.
+          <Reveal className="text-center max-w-2xl mx-auto">
+            <Eyebrow center>Comment ça marche</Eyebrow>
+            <h2 className="text-3xl md:text-4xl font-bold text-text-primary leading-tight tracking-tight">
+              Aussi simple que passer une commande.
+            </h2>
+          </Reveal>
+          <ol className="relative mt-14 grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-8 lg:gap-6">
+            <span aria-hidden className="absolute left-[12%] right-[12%] top-6 hidden h-px border-t-2 border-dashed border-primary/25 lg:block" />
+            {STEPS.map((step, i) => (
+              <li key={step.title}>
+                <Reveal delay={i * 110} className="relative flex flex-col items-center text-center">
+                  <span className="relative z-10 flex h-12 w-12 items-center justify-center rounded-full bg-primary text-base font-bold text-white shadow-[0_0_0_8px_#EEF5F0]">
+                    {i + 1}
+                  </span>
+                  <h3 className="mt-5 font-semibold text-text-primary">{step.title}</h3>
+                  <p className="mt-2 max-w-[240px] text-sm leading-relaxed text-text-secondary">{step.text}</p>
+                </Reveal>
+              </li>
+            ))}
+          </ol>
+        </div>
+      </section>
+
+      {/* ── POURQUOI LE JUNA ── */}
+      <section className="bg-[#F7F5EF] py-20 md:py-28">
+        <div className="max-w-content mx-auto px-6">
+          <div className="grid grid-cols-1 lg:grid-cols-[minmax(0,0.9fr)_minmax(0,1.1fr)] gap-12 lg:gap-20">
+            <Reveal className="lg:sticky lg:top-24 self-start">
+              <Eyebrow>Pourquoi le Juna</Eyebrow>
+              <h2 className="text-3xl md:text-5xl font-bold text-text-primary leading-[1.1] tracking-tight">
+                Au départ, l&apos;abonnement.{' '}
+                <span className="text-primary">Sur le terrain, ses limites.</span>
               </h2>
-            </div>
-            <div className="flex flex-col gap-8">
-              <Step
-                number="1"
-                title="Explorez les abonnements ou Le Juna"
-                text="Parcourez les abonnements repas disponibles dans votre ville, ou découvrez les pass Le Juna à utiliser chez plusieurs restaurants. Le prestataire associé est visible directement sur chaque formule."
-              />
-              <Step
-                number="2"
-                title="Choisissez votre formule"
-                text="Souscrivez un abonnement existant, achetez un pass Le Juna, ou proposez directement votre propre formule sur mesure à un prestataire : vous choisissez les plats, la durée, la fréquence. Il valide en quelques clics."
-              />
-              <Step
-                number="3"
-                title="Mangez. Sans y penser."
-                text="Votre repas est livré ou disponible sur place, quand vous le voulez. Vous n'avez plus à y penser. Votre prestataire s'occupe du reste."
-              />
-            </div>
-          </div>
-        </div>
-      </section>
+              <p className="mt-6 text-base leading-relaxed text-text-secondary">
+                Juna Eats est né d&apos;une idée simple : s&apos;abonner aux repas des cuisiniers proches de chez soi,
+                pour ne plus se demander chaque jour quoi manger. L&apos;application fonctionne, des restaurants
+                et des clients l&apos;utilisent. Et sur le terrain, nous avons vu ce qui bloquait.
+              </p>
+            </Reveal>
 
-      {/* ── CE QUE VOUS GAGNEZ ── */}
-      <section className="bg-surface-grey py-24">
-        <div className="max-w-content mx-auto px-6">
-          <div className="text-center mb-12">
-            <SectionLabel center>La valeur</SectionLabel>
-            <h2 className="text-3xl font-bold text-text-primary">
-              Ce que vous gagnez vraiment avec Juna Eats.
-            </h2>
-          </div>
-          <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4">
-            <ValueCard
-              icon={<svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8"><circle cx="12" cy="12" r="10"/><polyline points="12 6 12 12 16 14"/></svg>}
-              title="Du temps retrouvé"
-              text="Fini de chercher, de décider, de cuisiner. Chaque minute économisée est une minute pour ce qui compte vraiment dans votre journée."
-            />
-            <ValueCard
-              icon={<svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8"><path d="M12 2a10 10 0 100 20 10 10 0 000-20z"/><path d="M12 6v6l4 2"/></svg>}
-              title="La tranquillité mentale"
-              text="La question de quoi manger disparaît de votre quotidien. Une charge mentale en moins : petite en apparence, énorme dans la réalité."
-            />
-            <ValueCard
-              icon={<svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8"><line x1="12" y1="1" x2="12" y2="23"/><path d="M17 5H9.5a3.5 3.5 0 000 7h5a3.5 3.5 0 010 7H6"/></svg>}
-              title="Un budget maîtrisé"
-              text="Vous savez exactement combien vous dépensez. Un abonnement ou un pass, un prix fixé à l'avance, une sérénité financière sur vos repas. Plus de petites dépenses qui s'accumulent."
-            />
-            <ValueCard
-              icon={<svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8"><path d="M20.84 4.61a5.5 5.5 0 00-7.78 0L12 5.67l-1.06-1.06a5.5 5.5 0 00-7.78 7.78l1.06 1.06L12 21.23l7.78-7.78 1.06-1.06a5.5 5.5 0 000-7.78z"/></svg>}
-              title="Manger mieux"
-              text="Des repas préparés par de vrais cuisiniers, avec de vrais ingrédients. Pas du fast-food commandé dans la précipitation. Une alimentation plus saine, plus régulière."
-            />
-            <ValueCard
-              icon={<svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8"><path d="M17 21v-2a4 4 0 00-4-4H5a4 4 0 00-4 4v2"/><circle cx="9" cy="7" r="4"/><path d="M23 21v-2a4 4 0 00-3-3.87"/><path d="M16 3.13a4 4 0 010 7.75"/></svg>}
-              title="Soutenir le local"
-              text="Chaque abonnement ou pass Le Juna souscrit finance directement un cuisinier de votre quartier. Vous mangez bien et vous faites grandir une économie locale de qualité."
-            />
-            <ValueCard
-              icon={<svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8"><polyline points="9 11 12 14 22 4"/><path d="M21 12v7a2 2 0 01-2 2H5a2 2 0 01-2-2V5a2 2 0 012-2h11"/></svg>}
-              title="De la confiance"
-              text="Vous choisissez votre prestataire, vous le connaissez. Pas de surprise, pas d'aléatoire. Vous savez qui prépare vos repas. La confiance, ça se construit."
-            />
-          </div>
-        </div>
-      </section>
-
-      {/* ── MISSION ── */}
-      <section className="bg-white py-24">
-        <div className="max-w-content mx-auto px-6">
-          <div className="max-w-3xl mx-auto text-center flex flex-col items-center gap-6">
-            <SectionLabel center>Notre mission</SectionLabel>
-            <h2 className="text-3xl md:text-4xl font-bold text-text-primary leading-tight">
-              Éliminer la galère du<br />&ldquo;qu&apos;est-ce que je mange ?&rdquo;<br />chaque jour.
-            </h2>
-            <p className="text-text-secondary text-base leading-relaxed max-w-2xl">
-              Trouver un bon repas chaque jour, c&apos;est une vraie friction : décider quoi manger,
-              trouver où l&apos;acheter, se déplacer, gérer le budget, recommencer le lendemain.
-              Cette charge mentale quotidienne, silencieuse mais réelle, épuise, et Juna Eats existe pour la supprimer.
-            </p>
-            <p className="text-text-secondary text-base leading-relaxed max-w-2xl">
-              Notre mission : rendre les bons repas accessibles à tous, sans friction, sans galère, sans vous prendre la tête.
-              Un abonnement ou un pass Le Juna, un prestataire de confiance, et votre repas est là.
-            </p>
-            <p className="text-text-secondary text-base leading-relaxed max-w-2xl">
-              En même temps, nous croyons que les talents culinaires locaux méritent
-              une vraie plateforme. Des femmes et des hommes qui savent cuisiner,
-              qui ont du savoir-faire, et qui n&apos;avaient pas les outils pour en vivre dignement.
-              Juna Eats leur donne cette plateforme.
-            </p>
-            <div className="grid grid-cols-3 gap-4 pt-4 w-full">
-              {[
-                { n: '01', label: 'Accessibilité alimentaire' },
-                { n: '02', label: 'Valorisation du local' },
-                { n: '03', label: 'Tranquillité au quotidien' },
-              ].map(({ n, label }) => (
-                <div key={n} className="flex flex-col items-center gap-2 p-5 bg-surface-grey rounded-2xl">
-                  <span className="text-2xl font-bold text-primary">{n}</span>
-                  <span className="text-xs text-text-secondary text-center font-medium">{label}</span>
-                </div>
+            <div className="flex flex-col gap-5">
+              {([
+                ['Côté restaurants', LEARNED.restaurants],
+                ['Côté clients', LEARNED.clients],
+              ] as const).map(([title, items], i) => (
+                <Reveal key={title} delay={i * 100}>
+                  <div className="rounded-2xl border border-[#E6E1D5] bg-white p-6 md:p-7">
+                    <h3 className="text-xs font-bold uppercase tracking-[0.16em] text-text-secondary">{title}</h3>
+                    <ul className="mt-4 flex flex-col gap-3.5">
+                      {items.map(item => (
+                        <li key={item} className="flex gap-3 text-[15px] leading-relaxed text-text-primary">
+                          <span aria-hidden className="mt-1 flex h-5 w-5 flex-shrink-0 items-center justify-center rounded-full bg-[#FDE7DE] text-[#B8380F]">
+                            <svg width="10" height="10" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="3.4" strokeLinecap="round"><path d="M6 6l12 12M18 6 6 18" /></svg>
+                          </span>
+                          {item}
+                        </li>
+                      ))}
+                    </ul>
+                  </div>
+                </Reveal>
               ))}
+
+              <Reveal>
+                <blockquote className="rounded-2xl bg-primary p-7 md:p-8 text-white">
+                  <p className="text-xl md:text-2xl font-semibold leading-snug">
+                    L&apos;idée de départ reste la bonne : aider les gens à bien manger sans se prendre la tête.
+                    C&apos;est la forme qu&apos;il fallait changer.
+                  </p>
+                  <p className="mt-4 text-sm leading-relaxed text-white/75">
+                    Nous avons donc remplacé l&apos;abonnement chez un seul restaurant par un pass valable chez plusieurs : le Juna.
+                  </p>
+                </blockquote>
+              </Reveal>
             </div>
           </div>
+
+          {/* Avant / après */}
+          <Reveal className="mt-16">
+            <div className="overflow-hidden rounded-2xl border border-[#E6E1D5] bg-white">
+              <div className="grid grid-cols-[minmax(0,0.8fr)_minmax(0,1fr)_minmax(0,1fr)] text-sm">
+                <div className="px-4 py-4 md:px-6" />
+                <div className="px-4 py-4 md:px-6 text-xs font-bold uppercase tracking-wide text-text-secondary">Abonnement</div>
+                <div className="bg-primary px-4 py-4 md:px-6 text-xs font-bold uppercase tracking-wide text-white">Le Juna</div>
+                {COMPARE.map(([label, before, after]) => (
+                  <div key={label} className="contents">
+                    <div className="border-t border-[#EFEBE2] px-4 py-4 md:px-6 font-semibold text-text-primary">{label}</div>
+                    <div className="border-t border-[#EFEBE2] px-4 py-4 md:px-6 text-text-secondary">{before}</div>
+                    <div className="flex items-start gap-2 border-t border-primary/10 bg-primary-surface px-4 py-4 md:px-6 font-semibold text-primary">
+                      <Check className="mt-1 flex-shrink-0" />
+                      {after}
+                    </div>
+                  </div>
+                ))}
+              </div>
+            </div>
+            <p className="mt-5 text-center text-sm leading-relaxed text-text-secondary">
+              Vous préférez un prestataire unique ? Les abonnements repas et les formules sur mesure restent disponibles.{' '}
+              <Link href="/explorer" className="font-semibold text-primary underline-offset-4 hover:underline">Explorer les abonnements</Link>
+            </p>
+          </Reveal>
+        </div>
+      </section>
+
+      {/* ── POUR LES RESTAURANTS ── */}
+      <section className="relative overflow-hidden bg-primary-dark py-20 md:py-28 text-white">
+        <div aria-hidden className="absolute -right-40 -top-40 h-[480px] w-[480px] rounded-full bg-[radial-gradient(circle,rgba(244,82,30,0.22),transparent_62%)]" />
+        <div className="relative max-w-content mx-auto px-6 grid grid-cols-1 lg:grid-cols-[minmax(0,0.85fr)_minmax(0,1.15fr)] gap-12 lg:gap-20 items-start">
+          <Reveal>
+            <Eyebrow light>Pour les restaurants</Eyebrow>
+            <h2 className="text-3xl md:text-5xl font-bold leading-[1.1] tracking-tight">
+              Vendre vos plats.{' '}
+              <span className="text-[#FF8A5C]">Rien de plus.</span>
+            </h2>
+            <p className="mt-6 text-base leading-relaxed text-white/75">
+              Les cuisiniers et restaurateurs locaux méritent une vraie vitrine, sans casser leurs prix.
+              Avec le Juna, vous êtes mis en avant auprès de clients qui ont déjà payé leurs repas.
+            </p>
+            <div className="mt-8 inline-flex items-baseline gap-3 rounded-2xl border border-white/15 bg-white/[0.06] px-6 py-5">
+              <span className="text-5xl font-extrabold tracking-tight">95 %</span>
+              <span className="text-sm leading-snug text-white/75">du prix de chacun de<br />vos plats livrés</span>
+            </div>
+            <div className="mt-8">
+              <Link href="/auth/provider/register" className="group inline-flex h-14 items-center justify-center gap-2.5 rounded-2xl bg-white px-7 text-[15px] font-bold text-primary transition hover:bg-primary-surface">
+                Devenir prestataire <Arrow />
+              </Link>
+            </div>
+          </Reveal>
+
+          <ol className="grid grid-cols-1 sm:grid-cols-2 gap-4">
+            {FOR_RESTAURANTS.map((item, i) => (
+              <li key={item.title}>
+                <Reveal delay={(i % 2) * 90} className="h-full">
+                  <div className="h-full rounded-2xl border border-white/10 bg-white/[0.05] p-6 transition hover:bg-white/[0.08]">
+                    <span className="text-sm font-bold text-[#FF8A5C]">0{i + 1}</span>
+                    <h3 className="mt-3 text-lg font-semibold">{item.title}</h3>
+                    <p className="mt-2 text-sm leading-relaxed text-white/70">{item.text}</p>
+                  </div>
+                </Reveal>
+              </li>
+            ))}
+          </ol>
         </div>
       </section>
 
       {/* ── L'ÉQUIPE ── */}
-      <section aria-labelledby="team-title" className="bg-[#F7F5EF] py-16 md:py-24 lg:py-32">
+      <section aria-labelledby="team-title" className="bg-[#F7F5EF] py-20 md:py-28">
         <div className="max-w-content mx-auto px-6">
-          <div className="max-w-3xl mx-auto flex flex-col gap-8 md:gap-10 mb-12 md:mb-16">
-            <div className="text-center">
-              <SectionLabel center>L&apos;équipe actuelle</SectionLabel>
-              <h2 id="team-title" className="text-4xl md:text-5xl font-bold text-text-primary leading-[1.15] tracking-tight">
-                Les visages derrière{' '}
-                <span className="font-serif font-normal italic text-primary">Juna Eats.</span>
-              </h2>
-              <p className="mt-5 text-xs font-medium uppercase tracking-[0.18em] text-primary">
-                L&apos;équipe racontée par Nathan
-              </p>
-            </div>
-            <div className="flex flex-col gap-4 text-text-secondary text-base leading-8">
-              <p>
-                L&apos;idée était là, mais il fallait d&apos;abord terminer notre projet de fin
-                d&apos;études et passer la soutenance. Ensuite, Junior et moi pouvions enfin
-                nous attaquer à ce qu&apos;on appelait entre nous le &ldquo;vrai Juna&rdquo;.
-              </p>
-              <p>
-                Nous étions tous les deux développeurs. J&apos;avais aussi des compétences
-                en communication, en marketing et en vente, mais nous ne savions pas tout
-                faire. Pour les interfaces de l&apos;application, le logo et la charte graphique,
-                il nous fallait un designer. J&apos;ai donc fait appel à Uriel LISSAN,
-                très bon dans ce domaine, qui a accepté de rejoindre l&apos;aventure.
-              </p>
-              <details className="group">
-                <summary className="flex min-h-12 w-fit cursor-pointer list-none items-center gap-3 rounded-full bg-primary/5 px-5 py-3 text-sm font-semibold text-primary transition-colors hover:bg-primary/10 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-primary [&::-webkit-details-marker]:hidden">
-                  <span className="group-open:hidden">Lire la suite</span>
-                  <span className="hidden group-open:inline">Réduire le récit</span>
-                  <svg aria-hidden="true" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" className="shrink-0 transition-transform group-open:rotate-180 motion-reduce:transition-none">
-                    <polyline points="6 9 12 15 18 9" />
-                  </svg>
-                </summary>
-                <div className="mt-6 flex flex-col gap-4">
-              <p>
-                Seulement voilà : Uriel, c&apos;est un peu notre fantôme dans l&apos;équipe
-                (rires). Il disparaît, puis réapparaît quand on arrive à le joindre.
-                Il peut passer des mois sans donner de nouvelles, manquer les réunions
-                et laisser les messages du groupe sans réponse. Pour l&apos;avoir au téléphone,
-                il faut parfois plusieurs tentatives. Son talent est bien là ; sa disponibilité,
-                elle, joue à cache-cache.
-              </p>
-              <p>
-                Et cela a eu un effet très concret : le développement a pris du retard,
-                parce que nous attendions les interfaces pour avancer. Uriel a réalisé
-                le logo et quelques pages basiques, dont nous nous sommes inspirés pour
-                la suite du développement. Puis Junior et moi avons repris les choses
-                en main et continué le travail. Il fait toujours partie de l&apos;équipe :
-                pour des tâches précises, nous pouvons faire appel à lui. Mais au quotidien,
-                il garde pour l&apos;instant sa casquette de fantôme.
-              </p>
-              <p>
-                En avançant, un autre besoin s&apos;est imposé : la communication sur les
-                réseaux sociaux. Malgré mes compétences, il nous fallait une expertise
-                supplémentaire sur ce sujet. J&apos;ai invité Frepel ASSAN, étudiant en
-                intelligence artificielle et en communication, à nous rejoindre. Il est
-                devenu cofondateur et CMO, notre responsable marketing, et s&apos;occupe des stratégies
-                de communication et de marketing.
-              </p>
-              <p>
-                Aujourd&apos;hui, nous sommes donc trois membres permanents : Junior,
-                cofondateur et CTO, qui pilote la technique ; Frepel, cofondateur et CMO,
-                à la communication et au marketing ; et moi, cofondateur et CEO, au développement avec Junior,
-                à la direction du projet et à la vente. Et Uriel reste des nôtres,
-                à son rythme. Voilà notre équipe, telle qu&apos;elle est réellement.
-              </p>
-                </div>
-              </details>
-            </div>
-          </div>
+          <Reveal className="max-w-2xl mx-auto text-center mb-12 md:mb-16">
+            <Eyebrow center>L&apos;équipe</Eyebrow>
+            <h2 id="team-title" className="text-4xl md:text-5xl font-bold text-text-primary leading-[1.15] tracking-tight">
+              Les visages derrière{' '}
+              <span className="font-serif font-normal italic text-primary">Juna Eats.</span>
+            </h2>
+            <p className="mt-6 text-base leading-relaxed text-text-secondary">
+              Trois cofondateurs à plein temps, entre la technique, le produit, la vente et la communication.
+            </p>
+          </Reveal>
 
           <div className="grid grid-cols-1 md:grid-cols-3 gap-12 md:gap-6 lg:gap-10">
-            {[
-              {
-                name: 'Nathan VOGLOSSOU',
-                role: 'Cofondateur & CEO',
-                specialty: 'Direction · Développement · Vente',
-                portrait: nathanPortrait,
-              },
-              {
-                name: 'Junior AZONNOUDO',
-                role: 'Cofondateur & CTO',
-                specialty: 'Direction technique · Développement',
-                portrait: juniorPortrait,
-              },
-              {
-                name: 'Frepel ASSAN',
-                role: 'Cofondateur & CMO',
-                specialty: 'Communication · Réseaux sociaux',
-                portrait: frepelPortrait,
-              },
-            ].map(({ name, role, specialty, portrait }) => (
-              <article key={name} className="min-w-0">
-                <div className="relative aspect-[4/5] overflow-hidden rounded-2xl bg-[#E9E5DC]">
-                  <Image
-                    src={portrait}
-                    alt={`Portrait de ${name}`}
-                    fill
-                    placeholder="blur"
-                    sizes="(min-width: 1280px) 384px, (min-width: 768px) 33vw, 100vw"
-                    className="object-cover object-top"
-                  />
-                </div>
-                <div className="pt-6">
-                  <h3 className="text-xl lg:text-2xl font-semibold tracking-tight text-text-primary">{name}</h3>
-                  <p className="mt-2 text-sm font-semibold text-primary">{role}</p>
-                  <p className="mt-2 text-xs leading-5 text-text-secondary">{specialty}</p>
-                </div>
-              </article>
+            {TEAM.map(({ name, role, specialty, portrait }, i) => (
+              <Reveal key={name} delay={i * 110}>
+                <article className="group min-w-0">
+                  <div className="relative aspect-[4/5] overflow-hidden rounded-2xl bg-[#E9E5DC]">
+                    <Image
+                      src={portrait}
+                      alt={`Portrait de ${name}`}
+                      fill
+                      placeholder="blur"
+                      sizes="(min-width: 1280px) 384px, (min-width: 768px) 33vw, 100vw"
+                      className="object-cover object-top transition-transform duration-700 group-hover:scale-[1.03] motion-reduce:transition-none"
+                    />
+                  </div>
+                  <div className="pt-6">
+                    <h3 className="text-xl lg:text-2xl font-semibold tracking-tight text-text-primary">{name}</h3>
+                    <p className="mt-2 text-sm font-semibold text-primary">{role}</p>
+                    <p className="mt-2 text-xs leading-5 text-text-secondary">{specialty}</p>
+                  </div>
+                </article>
+              </Reveal>
             ))}
           </div>
-
-          <p className="mt-10 max-w-2xl mx-auto text-center font-serif text-lg italic leading-8 text-text-secondary">
-            Et Uriel sur les photos ? Je lui ai demandé la sienne, notamment pour nos dossiers
-            de candidature… elle se fait toujours attendre. Il est bien dans l&apos;équipe,
-            simplement pas encore dans la galerie. Tant mieux pour sa réputation de fantôme :
-            aucune photo ne vient le trahir !
-          </p>
         </div>
       </section>
 
       {/* ── CONTACT DIRECT ── */}
       <section aria-labelledby="founder-contact-title" className="bg-white py-16 md:py-24">
         <div className="max-w-content mx-auto px-6">
-          <div className="max-w-3xl mx-auto text-center">
-            <SectionLabel center>On en parle ?</SectionLabel>
+          <Reveal className="max-w-3xl mx-auto text-center">
+            <Eyebrow center>On en parle ?</Eyebrow>
             <h2 id="founder-contact-title" className="text-3xl md:text-5xl font-bold text-text-primary leading-tight tracking-tight">
               Parlons de{' '}
               <span className="font-serif font-normal italic text-primary">Juna Eats.</span>
@@ -557,7 +474,7 @@ export default function AboutPage() {
                 <p className="mt-1 text-xs text-text-secondary">Cofondateur & CEO de Juna Eats</p>
               </div>
             </div>
-          </div>
+          </Reveal>
 
           <div className="mt-10 md:mt-12 grid grid-cols-1 md:grid-cols-3 gap-4 lg:gap-6">
             {[
@@ -607,48 +524,36 @@ export default function AboutPage() {
       </section>
 
       {/* ── CTA FINAL ── */}
-      <section className="bg-[#0d2e18] py-24 relative overflow-hidden">
-        <div className="absolute inset-0">
-          <Image src="/plat-3.png" alt="" fill className="object-cover opacity-10" sizes="100vw" />
-        </div>
-        <div className="relative z-10 max-w-content mx-auto px-6 flex flex-col items-center text-center gap-8">
-          <div className="flex flex-col items-center gap-4">
-            <p className="text-[11px] font-bold uppercase tracking-widest text-accent">Rejoindre Juna Eats</p>
-            <h2 className="text-3xl md:text-5xl font-bold text-white leading-tight">
-              Prêt à manger mieux,<br />sans vous prendre la tête ?
+      <section className="relative overflow-hidden bg-primary-dark py-24 text-white">
+        <div aria-hidden className="absolute inset-0 bg-[radial-gradient(70%_100%_at_50%_100%,#2E7D40_0%,#0F3D1A_70%)]" />
+        <div aria-hidden className="absolute inset-0 opacity-60 bg-[repeating-linear-gradient(135deg,rgba(255,255,255,0.025)_0_2px,transparent_2px_14px)]" />
+        <Reveal className="relative z-10 max-w-content mx-auto px-6 flex flex-col items-center text-center gap-8">
+          <div className="flex flex-col items-center">
+            <Eyebrow light center>Rejoindre Juna Eats</Eyebrow>
+            <h2 className="text-3xl md:text-5xl font-bold leading-tight tracking-tight">
+              Un Juna, plusieurs restos,<br className="hidden sm:block" />{' '}
+              <span className="text-[#FF8A5C]">les plats que vous voulez.</span>
             </h2>
-            <p className="text-white/60 text-base md:text-lg max-w-lg leading-relaxed">
-              Choisissez un prestataire près de chez vous, abonnez-vous, ou achetez un pass Le Juna.
-              Et laissez quelqu&apos;un d&apos;autre s&apos;occuper de vos repas.
+            <p className="mt-5 max-w-lg text-base md:text-lg leading-relaxed text-white/70">
+              Choisissez votre pass, payez une fois, et commandez quand l&apos;envie vous prend.
             </p>
           </div>
 
-          <div className="flex flex-col sm:flex-row items-center gap-4">
-            <Link
-              href="/auth/register"
-              className="group inline-flex items-center gap-3 h-14 px-8 bg-white text-primary font-bold rounded-2xl hover:bg-white/95 transition-all text-sm shadow-lg shadow-black/20"
-            >
-              Créer mon compte gratuitement
-              <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.5" className="group-hover:translate-x-0.5 transition-transform">
-                <line x1="5" y1="12" x2="19" y2="12"/><polyline points="12 5 19 12 12 19"/>
-              </svg>
+          <div className="flex flex-col sm:flex-row items-center gap-3">
+            <Link href="/juna" className="group inline-flex h-14 items-center gap-2.5 rounded-2xl bg-white px-8 text-sm font-bold text-primary shadow-lg shadow-black/20 transition hover:bg-primary-surface">
+              Voir les pass Le Juna <Arrow />
             </Link>
-            <Link
-              href="/explorer"
-              className="inline-flex items-center gap-2 h-14 px-6 text-white font-semibold rounded-2xl transition-all text-sm border border-white/20 hover:border-white/40 hover:bg-white/5"
-            >
-              Explorer les abonnements
-            </Link>
-            <Link
-              href="/juna"
-              className="inline-flex items-center gap-2 h-14 px-6 text-white font-semibold rounded-2xl transition-all text-sm border border-white/20 hover:border-white/40 hover:bg-white/5"
-            >
-              Découvrir Le Juna
+            <Link href="/auth/register" className="inline-flex h-14 items-center rounded-2xl border border-white/25 px-6 text-sm font-semibold text-white transition hover:border-white/45 hover:bg-white/5">
+              Créer mon compte
             </Link>
           </div>
 
-          <p className="text-white/30 text-xs">Gratuit. Sans engagement. Annulable à tout moment.</p>
-        </div>
+          <p className="text-sm text-white/55">
+            Ou{' '}
+            <Link href="/explorer" className="font-medium text-white/80 underline underline-offset-4 hover:text-white">explorez les abonnements repas</Link>
+            . Création de compte gratuite, paiement en Mobile Money.
+          </p>
+        </Reveal>
       </section>
 
     </div>

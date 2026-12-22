@@ -9,7 +9,7 @@ export function Footer() {
           <div className="flex flex-col gap-4">
             <Image src="/juna-logo.png" alt="Juna Eats" width={48} height={48} className="object-contain" />
             <p className="text-sm text-text-secondary">
-              Abonnez-vous aux meilleurs cuisiniers près de chez vous, ou proposez votre propre formule sur mesure.
+              Le Juna : un pass repas, plusieurs restaurants, les plats que vous voulez. Et toujours les abonnements repas chez vos prestataires préférés.
             </p>
             <a
               href="https://play.google.com/store/apps/details?id=com.junaeats.app"
@@ -27,7 +27,9 @@ export function Footer() {
           <div className="flex flex-col gap-3">
             <h4 className="font-semibold text-sm text-text-primary">Découvrir</h4>
             <Link href="/" className="text-sm text-text-secondary hover:text-primary transition-colors">Accueil</Link>
-            <Link href="/explorer" className="text-sm text-text-secondary hover:text-primary transition-colors">Explorer</Link>
+            <Link href="/juna" className="text-sm text-text-secondary hover:text-primary transition-colors">Le Juna</Link>
+            <a href="https://discover.junaeats.com" target="_blank" rel="noopener noreferrer" className="text-sm text-text-secondary hover:text-primary transition-colors">Comment marche le Juna</a>
+            <Link href="/explorer" className="text-sm text-text-secondary hover:text-primary transition-colors">Abonnements repas</Link>
           </div>
 
           <div className="flex flex-col gap-3">

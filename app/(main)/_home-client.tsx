@@ -7,12 +7,45 @@ import { SubscriptionCard } from '@/components/cards/subscription-card'
 import { ProviderCard } from '@/components/cards/provider-card'
 import { JunaOfferCard } from '@/components/cards/juna-offer-card'
 import { SkeletonCard } from '@/components/ui/skeleton'
+import { Reveal } from '@/components/ui/reveal'
 import { useCityStore } from '@/lib/store/city'
 import { useAuthStore } from '@/lib/store/auth'
 import { useFavoritesStore } from '@/lib/store/favorites'
 import { getHome, getSubscriptions } from '@/lib/api/subscriptions'
 import { getJunaOffers } from '@/lib/api/juna'
 import type { HomeResponse, Subscription, JunaOffer } from '@/types'
+
+const JUNA_STEPS = [
+  { title: 'Vous achetez votre Juna', text: 'En une fois, en Mobile Money, dans l’application ou sur le site.' },
+  { title: 'Vous voyez tout ce qu’il contient', text: 'Tous les plats inclus, avec leurs restaurants.' },
+  { title: 'Vous commandez quand vous avez faim', text: 'Un plat inclus, chez le restaurant de votre choix, en livraison ou en retrait.' },
+  { title: 'Vous montrez, vous confirmez', text: 'Vous présentez votre commande à la remise, puis vous confirmez la réception.' },
+]
+
+const WHY: { title: string; text: string; icon: React.ReactNode; href?: string; cta?: string }[] = [
+  {
+    title: 'Prestataires locaux vérifiés',
+    text: 'Des cuisiniers, traiteurs et restaurants de votre ville. Repas faits maison, saveurs locales.',
+    icon: <><path d="M17 21v-2a4 4 0 0 0-4-4H5a4 4 0 0 0-4 4v2" /><circle cx="9" cy="7" r="4" /><path d="M23 21v-2a4 4 0 0 0-3-3.87M16 3.13a4 4 0 0 1 0 7.75" /></>,
+  },
+  {
+    title: 'Paiement Mobile Money',
+    text: 'MTN MoMo, Moov Money ou Celtiis. Rapide, simple, sécurisé.',
+    icon: <><rect x="5" y="2" width="14" height="20" rx="2" /><path d="M12 18h.01M9 7h6M9 11h6" /></>,
+  },
+  {
+    title: 'Livraison ou retrait',
+    text: 'Selon ce que propose chaque restaurant. Vous choisissez au moment de commander.',
+    icon: <><path d="M21 10c0 7-9 13-9 13s-9-6-9-13a9 9 0 0 1 18 0z" /><circle cx="12" cy="10" r="3" /></>,
+  },
+  {
+    title: 'Abonnements et formules sur mesure',
+    text: 'Vous préférez un seul prestataire ? Abonnez-vous à ses repas, ou proposez-lui votre propre formule.',
+    icon: <><path d="M11 4H4a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2v-7" /><path d="M18.5 2.5a2.121 2.121 0 0 1 3 3L12 15l-4 1 1-4 9.5-9.5z" /></>,
+    href: '/explorer',
+    cta: 'Explorer les abonnements',
+  },
+]
 
 export default function HomeClient() {
   const { selectedCity, hasChosen } = useCityStore()
@@ -262,106 +295,96 @@ export default function HomeClient() {
           </div>
         )}
 
-        {/* Comment ça marche */}
-        <section className="bg-primary-surface rounded-2xl px-8 py-12">
-          <h2 className="text-2xl font-bold text-text-primary text-center mb-10">{"Comment ça marche ?"}</h2>
-          <div className="grid grid-cols-1 md:grid-cols-3 gap-10">
-            <div className="flex flex-col items-center text-center gap-4">
-              <div className="w-14 h-14 rounded-2xl bg-primary flex items-center justify-center flex-shrink-0 shadow-md">
-                <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="white" strokeWidth="2">
-                  <path d="M21 10c0 7-9 13-9 13s-9-6-9-13a9 9 0 0118 0z"/>
-                  <circle cx="12" cy="10" r="3"/>
-                </svg>
-              </div>
-              <div>
-                <div className="text-xs font-bold text-primary uppercase tracking-widest mb-1">{"Étape 1"}</div>
-                <h3 className="font-semibold text-text-primary mb-2">{"Choisissez votre ville"}</h3>
-                <p className="text-sm text-text-secondary leading-relaxed">{"Sélectionnez votre localisation pour découvrir les abonnements repas disponibles autour de vous."}</p>
-              </div>
-            </div>
-            <div className="flex flex-col items-center text-center gap-4">
-              <div className="w-14 h-14 rounded-2xl bg-primary flex items-center justify-center flex-shrink-0 shadow-md">
-                <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="white" strokeWidth="2">
-                  <path d="M11 4H4a2 2 0 00-2 2v14a2 2 0 002 2h14a2 2 0 002-2v-7"/>
-                  <path d="M18.5 2.5a2.121 2.121 0 013 3L12 15l-4 1 1-4 9.5-9.5z"/>
-                </svg>
-              </div>
-              <div>
-                <div className="text-xs font-bold text-primary uppercase tracking-widest mb-1">{"Étape 2"}</div>
-                <h3 className="font-semibold text-text-primary mb-2">{"Choisissez votre formule"}</h3>
-                <p className="text-sm text-text-secondary leading-relaxed">{"Un abonnement qui vous livre régulièrement, ou un pass Le Juna à utiliser à votre rythme chez plusieurs restaurants. À vous de voir ce qui vous convient."}</p>
-              </div>
-            </div>
-            <div className="flex flex-col items-center text-center gap-4">
-              <div className="w-14 h-14 rounded-2xl bg-primary flex items-center justify-center flex-shrink-0 shadow-md">
-                <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="white" strokeWidth="2">
-                  <path d="M22 11.08V12a10 10 0 11-5.93-9.14"/>
-                  <polyline points="22 4 12 14.01 9 11.01"/>
-                </svg>
-              </div>
-              <div>
-                <div className="text-xs font-bold text-primary uppercase tracking-widest mb-1">{"Étape 3"}</div>
-                <h3 className="font-semibold text-text-primary mb-2">{"Mangez quand ça vous arrange"}</h3>
-                <p className="text-sm text-text-secondary leading-relaxed">{"Livraison à domicile ou retrait sur place, selon vos envies. Vous réglez via Mobile Money en quelques secondes."}</p>
-              </div>
-            </div>
-          </div>
+        {/* Le Juna, comment ça marche */}
+        <section className="relative overflow-hidden rounded-[28px] bg-primary-surface px-6 py-14 md:px-12 md:py-16">
+          <Reveal className="mx-auto max-w-2xl text-center">
+            <p className="mb-4 inline-flex items-center gap-2 text-[11px] font-bold uppercase tracking-[0.18em] text-primary">
+              <span className="h-1.5 w-1.5 rounded-full bg-accent" />
+              Le Juna, comment ça marche
+            </p>
+            <h2 className="text-3xl md:text-4xl font-bold leading-tight tracking-tight text-text-primary">
+              Aussi simple que passer une commande.
+            </h2>
+          </Reveal>
+          <ol className="relative mt-12 grid grid-cols-1 gap-8 sm:grid-cols-2 lg:grid-cols-4 lg:gap-6">
+            <span aria-hidden className="absolute left-[12%] right-[12%] top-6 hidden border-t-2 border-dashed border-primary/25 lg:block" />
+            {JUNA_STEPS.map((step, i) => (
+              <li key={step.title}>
+                <Reveal delay={i * 110} className="relative flex flex-col items-center text-center">
+                  <span className="relative z-10 flex h-12 w-12 items-center justify-center rounded-full bg-primary text-base font-bold text-white shadow-[0_0_0_8px_#EEF5F0]">
+                    {i + 1}
+                  </span>
+                  <h3 className="mt-5 font-semibold text-text-primary">{step.title}</h3>
+                  <p className="mt-2 max-w-[240px] text-sm leading-relaxed text-text-secondary">{step.text}</p>
+                </Reveal>
+              </li>
+            ))}
+          </ol>
+          <Reveal className="mt-12 flex flex-col items-center gap-4 text-center">
+            <Link href="/juna" className="group inline-flex h-12 items-center gap-2 rounded-xl bg-primary px-6 text-sm font-bold text-white transition hover:bg-primary-light">
+              Voir les pass Le Juna
+              <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.5" className="transition-transform group-hover:translate-x-0.5" aria-hidden><line x1="5" y1="12" x2="19" y2="12" /><polyline points="12 5 19 12 12 19" /></svg>
+            </Link>
+            <p className="max-w-lg text-sm leading-relaxed text-text-secondary">
+              Vous préférez un seul prestataire ? Choisissez votre ville, puis un abonnement repas ou une formule sur mesure.{' '}
+              <Link href="/explorer" className="font-semibold text-primary underline-offset-4 hover:underline">Explorer les abonnements</Link>
+            </p>
+          </Reveal>
         </section>
 
         {/* Pourquoi Juna Eats */}
         <section className="pb-4">
-          <h2 className="text-2xl font-bold text-text-primary text-center mb-10">{"Pourquoi choisir Juna Eats ?"}</h2>
-          <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-6">
-            <div className="flex flex-col gap-4 p-6 rounded-2xl border border-border bg-white hover:shadow-md transition-shadow">
-              <div className="w-12 h-12 rounded-xl bg-primary-surface flex items-center justify-center">
-                <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="#1A5C2A" strokeWidth="1.8">
-                  <path d="M17 21v-2a4 4 0 00-4-4H5a4 4 0 00-4 4v2"/>
-                  <circle cx="9" cy="7" r="4"/>
-                  <path d="M23 21v-2a4 4 0 00-3-3.87M16 3.13a4 4 0 010 7.75"/>
-                </svg>
-              </div>
-              <div>
-                <h3 className="font-semibold text-text-primary mb-1">{"Prestataires locaux vérifiés"}</h3>
-                <p className="text-sm text-text-secondary leading-relaxed">{"Des cuisiniers et traiteurs certifiés de votre quartier. Repas faits maison, vrais ingrédients, saveurs locales."}</p>
-              </div>
-            </div>
-            <div className="flex flex-col gap-4 p-6 rounded-2xl border border-border bg-white hover:shadow-md transition-shadow">
-              <div className="w-12 h-12 rounded-xl bg-primary-surface flex items-center justify-center">
-                <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="#1A5C2A" strokeWidth="1.8">
-                  <rect x="5" y="2" width="14" height="20" rx="2"/>
-                  <path d="M12 18h.01"/>
-                  <path d="M9 7h6M9 11h6"/>
-                </svg>
-              </div>
-              <div>
-                <h3 className="font-semibold text-text-primary mb-1">{"Paiement Mobile Money"}</h3>
-                <p className="text-sm text-text-secondary leading-relaxed">{"Payez facilement avec MTN MoMo, Moov Money ou Celtiis. Rapide, simple, sécurisé."}</p>
-              </div>
-            </div>
-            <div className="flex flex-col gap-4 p-6 rounded-2xl border border-border bg-white hover:shadow-md transition-shadow">
-              <div className="w-12 h-12 rounded-xl bg-primary-surface flex items-center justify-center">
-                <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="#1A5C2A" strokeWidth="1.8">
-                  <path d="M3 10a2 2 0 002-2 2 2 0 00-2-2V4a2 2 0 012-2h14a2 2 0 012 2v2a2 2 0 00-2 2 2 2 0 002 2v2a2 2 0 00-2 2 2 2 0 002 2v2a2 2 0 01-2 2H5a2 2 0 01-2-2v-2a2 2 0 002-2 2 2 0 00-2-2v-2z"/>
-                  <line x1="12" y1="4" x2="12" y2="20" strokeDasharray="2 2"/>
-                </svg>
-              </div>
-              <div>
-                <h3 className="font-semibold text-text-primary mb-1">{"Le Juna : liberté totale"}</h3>
-                <p className="text-sm text-text-secondary leading-relaxed">{"Un pass, plusieurs restaurants, aucun planning imposé. Changez d'envie, changez de resto, sans rien perdre."}</p>
-              </div>
-            </div>
-            <div className="flex flex-col gap-4 p-6 rounded-2xl border border-border bg-white hover:shadow-md transition-shadow">
-              <div className="w-12 h-12 rounded-xl bg-primary-surface flex items-center justify-center">
-                <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="#1A5C2A" strokeWidth="1.8">
-                  <path d="M11 4H4a2 2 0 00-2 2v14a2 2 0 002 2h14a2 2 0 002-2v-7"/>
-                  <path d="M18.5 2.5a2.121 2.121 0 013 3L12 15l-4 1 1-4 9.5-9.5z"/>
-                </svg>
-              </div>
-              <div>
-                <h3 className="font-semibold text-text-primary mb-1">{"Formules sur mesure"}</h3>
-                <p className="text-sm text-text-secondary leading-relaxed">{"Proposez votre propre formule à un prestataire : plats, fréquence, durée. Il valide en quelques clics."}</p>
-              </div>
-            </div>
+          <Reveal className="mx-auto mb-10 max-w-2xl text-center">
+            <p className="mb-4 inline-flex items-center gap-2 text-[11px] font-bold uppercase tracking-[0.18em] text-primary">
+              <span className="h-1.5 w-1.5 rounded-full bg-accent" />
+              Pourquoi Juna Eats
+            </p>
+            <h2 className="text-3xl md:text-4xl font-bold leading-tight tracking-tight text-text-primary">
+              Bien manger, sans vous prendre la tête.
+            </h2>
+          </Reveal>
+          <div className="grid grid-cols-1 gap-4 lg:grid-cols-3 lg:grid-rows-2">
+            {/* Carte vedette : le Juna */}
+            <Reveal className="lg:row-span-2">
+              <article className="relative flex h-full flex-col overflow-hidden rounded-[24px] p-7 md:p-8 text-white bg-[radial-gradient(120%_90%_at_0%_0%,#2E7D40_0%,#1A5C2A_45%,#0F3D1A_100%)]">
+                <div aria-hidden className="absolute inset-0 bg-[repeating-linear-gradient(135deg,rgba(255,255,255,0.035)_0_2px,transparent_2px_10px)]" />
+                <div aria-hidden className="absolute -right-16 -top-16 h-48 w-48 rounded-full bg-[radial-gradient(circle,rgba(244,82,30,0.5),transparent_65%)]" />
+                <div className="relative flex h-full flex-col">
+                  <span className="w-fit rounded-full bg-white/15 px-3 py-1 text-[11px] font-bold uppercase tracking-[0.14em] text-[#D9ECD6]">Notre offre principale</span>
+                  <h3 className="mt-6 text-2xl md:text-3xl font-bold leading-tight tracking-tight">Le Juna : un pass, plusieurs restaurants.</h3>
+                  <ul className="mt-6 flex flex-col gap-3 text-sm text-white/85">
+                    {['Payé une fois en Mobile Money', 'Le plat que vous voulez, chez le restaurant de votre choix', 'Aucun jour imposé tant que le pass est valide', 'Plat rendu si le restaurant refuse votre commande'].map(item => (
+                      <li key={item} className="flex gap-2.5">
+                        <span className="mt-0.5 flex h-5 w-5 flex-shrink-0 items-center justify-center rounded-full bg-white/15">
+                          <svg width="10" height="10" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="3.4" strokeLinecap="round" strokeLinejoin="round" aria-hidden><path d="m5 12 4 4L19 6" /></svg>
+                        </span>
+                        {item}
+                      </li>
+                    ))}
+                  </ul>
+                  <Link href="/juna" className="group mt-8 inline-flex h-12 w-full items-center justify-center gap-2 rounded-xl bg-white text-sm font-bold text-primary transition hover:bg-primary-surface lg:mt-auto">
+                    Voir les pass
+                    <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.5" className="transition-transform group-hover:translate-x-0.5" aria-hidden><line x1="5" y1="12" x2="19" y2="12" /><polyline points="12 5 19 12 12 19" /></svg>
+                  </Link>
+                </div>
+              </article>
+            </Reveal>
+            {WHY.map((item, i) => (
+              <Reveal key={item.title} delay={(i % 2) * 90}>
+                <article className="group flex h-full flex-col gap-4 rounded-2xl border border-border bg-white p-6 transition hover:-translate-y-0.5 hover:border-primary/30 hover:shadow-[0_14px_40px_-18px_rgba(26,92,42,0.35)]">
+                  <span className="flex h-11 w-11 items-center justify-center rounded-xl bg-primary-surface text-primary transition-colors group-hover:bg-primary group-hover:text-white">
+                    <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" aria-hidden>{item.icon}</svg>
+                  </span>
+                  <div>
+                    <h3 className="font-semibold text-text-primary">{item.title}</h3>
+                    <p className="mt-1.5 text-sm leading-relaxed text-text-secondary">{item.text}</p>
+                  </div>
+                  {item.href && (
+                    <Link href={item.href} className="mt-auto text-sm font-semibold text-primary underline-offset-4 hover:underline">{item.cta}</Link>
+                  )}
+                </article>
+              </Reveal>
+            ))}
           </div>
         </section>
 
