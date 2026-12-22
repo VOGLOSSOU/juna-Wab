@@ -132,6 +132,7 @@ export const ORDER_STATUS_LABELS: Record<OrderStatus, string> = {
   PENDING:    'En attente',
   CONFIRMED:  'Confirmée',
   ACTIVE:     'Active',
+  ACCEPTED:   'Acceptée',
   COMPLETED:  'Terminée',
   CANCELLED:  'Annulée',
 }
@@ -140,8 +141,30 @@ export const ORDER_STATUS_COLORS: Record<OrderStatus, string> = {
   PENDING:    '#9E9E9E',
   CONFIRMED:  '#1565C0',
   ACTIVE:     '#388E3C',
+  ACCEPTED:   '#F57C00',
   COMPLETED:  '#1A5C2A',
   CANCELLED:  '#D32F2F',
+}
+
+export const JUNA_ORDER_STATUS_LABELS: Record<OrderStatus, string> = {
+  PENDING:    'En attente du restaurant',
+  CONFIRMED:  'Confirmée',
+  ACTIVE:     'Active',
+  ACCEPTED:   'Acceptée, en préparation',
+  COMPLETED:  'Reçue',
+  CANCELLED:  'Annulée',
+}
+
+// Formulation côté restaurant : une commande Juna "en attente" attend une
+// action du resto (accepter/refuser), jamais du client - vocabulaire distinct
+// de JUNA_ORDER_STATUS_LABELS qui s'adresse au client.
+export const JUNA_PROVIDER_ORDER_STATUS_LABELS: Record<OrderStatus, string> = {
+  PENDING:    'Nouvelle demande',
+  CONFIRMED:  'Confirmée',
+  ACTIVE:     'Active',
+  ACCEPTED:   'Acceptée, en préparation',
+  COMPLETED:  'Reçue par le client',
+  CANCELLED:  'Annulée',
 }
 
 export const PROPOSAL_STATUS_LABELS: Record<ProposalStatus, string> = {

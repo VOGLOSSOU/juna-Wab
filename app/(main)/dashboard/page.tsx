@@ -10,9 +10,10 @@ import { getProviderOrders } from '@/lib/api/orders'
 import { getProviderSubscriptions } from '@/lib/api/subscriptions'
 import { getMyMeals } from '@/lib/api/meals'
 import { getReceivedProposals } from '@/lib/api/proposals'
+import { getProviderJunaOrders } from '@/lib/api/juna'
 import { StatusBadge } from '@/components/ui/status-badge'
 import { providerAmountFromOrder, formatPrice, formatDate } from '@/lib/utils'
-import type { Provider, Order, Subscription, Meal, SubscriptionProposal } from '@/types'
+import type { Provider, Order, Subscription, Meal, SubscriptionProposal, JunaOrder } from '@/types'
 
 export default function DashboardPage() {
   const { isAuthenticated, hydrated } = useAuthGuard('/auth/login')
@@ -23,6 +24,7 @@ export default function DashboardPage() {
   const [subscriptions, setSubscriptions] = useState<Subscription[]>([])
   const [meals, setMeals] = useState<Meal[]>([])
   const [proposals, setProposals] = useState<SubscriptionProposal[]>([])
+  const [junaOrders, setJunaOrders] = useState<JunaOrder[]>([])
   const [loading, setLoading] = useState(true)
 
   useEffect(() => {
@@ -37,12 +39,14 @@ export default function DashboardPage() {
       getProviderSubscriptions().catch(() => []),
       getMyMeals().catch(() => []),
       getReceivedProposals('PENDING').catch(() => []),
-    ]).then(([prov, ords, subs, mls, props]) => {
+      getProviderJunaOrders().catch(() => []),
+    ]).then(([prov, ords, subs, mls, props, junaOrds]) => {
       setProvider(prov)
       setOrders(ords as Order[])
       setSubscriptions(subs as Subscription[])
       setMeals(mls as Meal[])
       setProposals(props as SubscriptionProposal[])
+      setJunaOrders(junaOrds as JunaOrder[])
     }).finally(() => setLoading(false))
   }, [hydrated, isAuthenticated, isProvider, router])
 
@@ -59,8 +63,10 @@ export default function DashboardPage() {
 
   const activeSubscriptions = subscriptions.filter(s => s.isActive)
   const recentOrders = orders.slice(0, 5)
+  const pendingJunaOrders = junaOrders.filter(o => o.status === 'PENDING')
 
   const stats = [
+    { label: 'Commandes Juna en attente', value: pendingJunaOrders.length, href: '/dashboard/juna-orders', icon: <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2"><path d="M6 2L3 6v14a2 2 0 002 2h14a2 2 0 002-2V6l-3-4z"/><line x1="3" y1="6" x2="21" y2="6"/><path d="M16 10a4 4 0 01-8 0"/></svg>, color: pendingJunaOrders.length > 0 ? 'text-accent' : 'text-primary' },
     { label: 'Abonnements actifs', value: activeSubscriptions.length, href: '/dashboard/subscriptions', icon: <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2"><path d="M9 11l3 3L22 4"/><path d="M21 12v7a2 2 0 01-2 2H5a2 2 0 01-2-2V5a2 2 0 012-2h11"/></svg>, color: 'text-primary' },
     { label: 'Total commandes', value: orders.length, href: '/dashboard/orders', icon: <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2"><line x1="8" y1="6" x2="21" y2="6"/><line x1="8" y1="12" x2="21" y2="12"/><line x1="8" y1="18" x2="21" y2="18"/><line x1="3" y1="6" x2="3.01" y2="6"/><line x1="3" y1="12" x2="3.01" y2="12"/><line x1="3" y1="18" x2="3.01" y2="18"/></svg>, color: 'text-text-secondary' },
     { label: 'Propositions en attente', value: proposals.length, href: '/dashboard/proposals', icon: <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2"><path d="M21 15a2 2 0 01-2 2H7l-4 4V5a2 2 0 012-2h14a2 2 0 012 2z"/></svg>, color: 'text-accent' },
@@ -145,6 +151,7 @@ export default function DashboardPage() {
       {/* Navigation rapide */}
       <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4">
         {[
+          { href: '/dashboard/juna-orders', label: 'Commandes Le Juna', desc: `${junaOrders.length} commande${junaOrders.length !== 1 ? 's' : ''} reçue${junaOrders.length !== 1 ? 's' : ''}`, icon: <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.5"><path d="M6 2L3 6v14a2 2 0 002 2h14a2 2 0 002-2V6l-3-4z"/><line x1="3" y1="6" x2="21" y2="6"/><path d="M16 10a4 4 0 01-8 0"/></svg> },
           { href: '/dashboard/active-subscriptions', label: 'Abonnés actifs', desc: 'Voir tous vos abonnés en cours', icon: <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.5"><path d="M17 21v-2a4 4 0 00-4-4H5a4 4 0 00-4 4v2"/><circle cx="9" cy="7" r="4"/><path d="M23 21v-2a4 4 0 00-3-3.87"/><path d="M16 3.13a4 4 0 010 7.75"/></svg> },
           { href: '/dashboard/payouts', label: 'Mes versements', desc: 'Paiements reçus et suivi automatique', icon: <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.5"><line x1="12" y1="1" x2="12" y2="23"/><path d="M17 5H9.5a3.5 3.5 0 000 7h5a3.5 3.5 0 010 7H6"/></svg> },
           { href: '/dashboard/subscriptions', label: 'Gérer mes abonnements', desc: `${subscriptions.length} abonnement${subscriptions.length !== 1 ? 's' : ''}`, icon: <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.5"><path d="M9 11l3 3L22 4"/><path d="M21 12v7a2 2 0 01-2 2H5a2 2 0 01-2-2V5a2 2 0 012-2h11"/></svg> },

@@ -37,9 +37,11 @@ export function Navbar() {
   const navLinks = isAuthenticated
     ? [
         { href: '/', label: 'Accueil' },
+        { href: '/juna', label: 'Le Juna' },
         { href: '/explorer', label: 'Explorer' },
         { href: '/profile/orders', label: 'Mes commandes' },
         ...(!isProvider ? [
+          { href: '/profile/juna', label: 'Mon Juna' },
           { href: '/profile/subscriptions', label: 'Mes abonnements' },
           { href: '/profile/proposals', label: 'Mes propositions' },
         ] : [
@@ -49,6 +51,7 @@ export function Navbar() {
       ]
     : [
         { href: '/', label: 'Accueil' },
+        { href: '/juna', label: 'Le Juna' },
         { href: '/explorer', label: 'Explorer' },
         { href: '/about', label: 'À propos' },
       ]

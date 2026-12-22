@@ -5,6 +5,7 @@ import Link from 'next/link'
 import { useAuthGuard } from '@/lib/hooks/use-auth-guard'
 import { useAuthStore } from '@/lib/store/auth'
 import { getProviderPayouts } from '@/lib/api/providers'
+import { getMyJunaPayoutLots, type JunaPayoutLot } from '@/lib/api/juna'
 import { formatPrice, formatDate } from '@/lib/utils'
 import { Badge } from '@/components/ui/badge'
 import type { ProviderPayoutItem, ProviderPayoutStatus } from '@/types'
@@ -15,6 +16,15 @@ const STATUS_BADGE: Record<ProviderPayoutStatus, { variant: 'success' | 'info' |
   NEEDS_REVIEW: { variant: 'warning', label: 'À vérifier' },
   MANUAL: { variant: 'grey', label: 'Manuel' },
 }
+
+const JUNA_LOT_BADGE: Record<JunaPayoutLot['status'], { variant: 'success' | 'info' | 'warning' | 'grey'; label: string }> = {
+  PENDING:    { variant: 'grey', label: 'En attente' },
+  PROCESSING: { variant: 'info', label: 'En cours' },
+  SUCCESS:    { variant: 'success', label: 'Versé' },
+  FAILED:     { variant: 'warning', label: 'À vérifier' },
+}
+
+type Tab = 'SUBSCRIPTION' | 'JUNA'
 
 function Skeleton() {
   return (
@@ -41,6 +51,15 @@ export default function ProviderPayoutsPage() {
   const [page, setPage] = useState(1)
   const [totalPages, setTotalPages] = useState(1)
   const requestRevision = useRef(authRevision)
+
+  const [tab, setTab] = useState<Tab>('SUBSCRIPTION')
+  const [junaLots, setJunaLots] = useState<JunaPayoutLot[]>([])
+  const [junaLoading, setJunaLoading] = useState(false)
+  const [junaLoaded, setJunaLoaded] = useState(false)
+  const [junaError, setJunaError] = useState(false)
+  const [junaPage, setJunaPage] = useState(1)
+  const [junaTotalPages, setJunaTotalPages] = useState(1)
+  const [junaLoadingMore, setJunaLoadingMore] = useState(false)
 
   // Fonction unique utilisée par le chargement initial, l'actualisation
   // manuelle et le retour sur l'onglet. `setBusy` permet de distinguer le
@@ -88,6 +107,38 @@ export default function ProviderPayoutsPage() {
 
   function refresh() {
     load(requestRevision.current, setRefreshing)
+  }
+
+  function loadJuna() {
+    setJunaLoading(true)
+    setJunaError(false)
+    getMyJunaPayoutLots(1)
+      .then((res) => {
+        setJunaLots(res.items)
+        setJunaTotalPages(res.totalPages)
+        setJunaPage(1)
+        setJunaLoaded(true)
+      })
+      .catch(() => setJunaError(true))
+      .finally(() => setJunaLoading(false))
+  }
+
+  useEffect(() => {
+    if (tab === 'JUNA' && !junaLoaded && !junaLoading) loadJuna()
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [tab])
+
+  async function loadMoreJuna() {
+    setJunaLoadingMore(true)
+    try {
+      const res = await getMyJunaPayoutLots(junaPage + 1)
+      setJunaLots((prev) => [...prev, ...res.items])
+      setJunaPage((p) => p + 1)
+    } catch (err) {
+      console.error(err)
+    } finally {
+      setJunaLoadingMore(false)
+    }
   }
 
   async function loadMore() {
@@ -139,7 +190,16 @@ export default function ProviderPayoutsPage() {
         </div>
       </div>
 
-      {error ? (
+      <div className="flex gap-2 bg-surface-grey rounded-xl p-1 w-fit">
+        <button onClick={() => setTab('SUBSCRIPTION')} className={`px-4 h-9 rounded-lg text-sm font-medium transition-colors ${tab === 'SUBSCRIPTION' ? 'bg-white text-primary shadow-sm' : 'text-text-secondary'}`}>
+          Abonnements
+        </button>
+        <button onClick={() => setTab('JUNA')} className={`px-4 h-9 rounded-lg text-sm font-medium transition-colors ${tab === 'JUNA' ? 'bg-white text-primary shadow-sm' : 'text-text-secondary'}`}>
+          Le Juna
+        </button>
+      </div>
+
+      {tab === 'SUBSCRIPTION' && (error ? (
         <div className="bg-white rounded-xl border border-border p-16 flex flex-col items-center gap-3 text-center">
           <svg width="40" height="40" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.5" className="text-text-light">
             <circle cx="12" cy="12" r="10" /><line x1="12" y1="8" x2="12" y2="12" /><line x1="12" y1="16" x2="12.01" y2="16" />
@@ -224,6 +284,73 @@ export default function ProviderPayoutsPage() {
             </div>
           )}
         </>
+      ))}
+
+      {tab === 'JUNA' && (
+        junaLoading ? (
+          <div className="flex flex-col gap-3">
+            {[...Array(3)].map((_, i) => <div key={i} className="h-24 bg-white rounded-xl border border-border animate-pulse" />)}
+          </div>
+        ) : junaError ? (
+          <div className="bg-white rounded-xl border border-border p-16 flex flex-col items-center gap-3 text-center">
+            <svg width="40" height="40" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.5" className="text-text-light">
+              <circle cx="12" cy="12" r="10" /><line x1="12" y1="8" x2="12" y2="12" /><line x1="12" y1="16" x2="12.01" y2="16" />
+            </svg>
+            <p className="font-medium text-text-primary">Impossible de charger vos versements Le Juna</p>
+            <p className="text-sm text-text-secondary">Vérifiez votre connexion et réessayez.</p>
+            <button onClick={loadJuna} className="mt-2 text-sm font-medium text-primary hover:underline">Réessayer</button>
+          </div>
+        ) : junaLots.length === 0 ? (
+          <div className="bg-white rounded-xl border border-border p-16 flex flex-col items-center gap-3 text-center">
+            <svg width="40" height="40" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.5" className="text-text-light">
+              <line x1="12" y1="1" x2="12" y2="23" /><path d="M17 5H9.5a3.5 3.5 0 000 7h5a3.5 3.5 0 010 7H6" />
+            </svg>
+            <p className="font-medium text-text-primary">Aucun versement Le Juna pour le moment</p>
+            <p className="text-sm text-text-secondary max-w-sm">
+              Chaque soir, toutes vos commandes Juna reçues dans la journée sont regroupées en un seul versement. Il apparaîtra ici une fois constitué.
+            </p>
+          </div>
+        ) : (
+          <div className="flex flex-col gap-3">
+            {junaLots.map((lot) => {
+              const badge = JUNA_LOT_BADGE[lot.status]
+              const count = lot.payoutOrders.length
+              return (
+                <Link key={lot.id} href={`/dashboard/payouts/juna/${lot.id}`} className="bg-white rounded-xl border border-border p-5 flex flex-col gap-3 hover:shadow-sm transition-shadow">
+                  <div className="flex items-start justify-between gap-4">
+                    <div>
+                      <div className="flex items-center gap-2">
+                        <p className="font-semibold text-text-primary">Lot de {count} commande{count !== 1 ? 's' : ''}</p>
+                        <Badge variant={badge.variant} className="text-xs">{badge.label}</Badge>
+                      </div>
+                      <p className="text-sm text-text-secondary mt-0.5">Constitué le {formatDate(lot.createdAt)}</p>
+                    </div>
+                    <div className="text-right flex-shrink-0">
+                      <p className="text-xs text-text-secondary">Montant</p>
+                      <p className="font-bold text-text-primary">{formatPrice(lot.amount)}</p>
+                    </div>
+                  </div>
+                  {lot.paidAt && (
+                    <>
+                      <div className="h-px bg-border" />
+                      <p className="text-xs text-text-secondary">Versé le {formatDate(lot.paidAt, true)}</p>
+                    </>
+                  )}
+                </Link>
+              )
+            })}
+
+            {junaPage < junaTotalPages && (
+              <button
+                onClick={loadMoreJuna}
+                disabled={junaLoadingMore}
+                className="self-center mt-2 text-sm font-medium text-primary hover:underline disabled:opacity-50"
+              >
+                {junaLoadingMore ? 'Chargement...' : 'Charger plus'}
+              </button>
+            )}
+          </div>
+        )
       )}
     </div>
   )

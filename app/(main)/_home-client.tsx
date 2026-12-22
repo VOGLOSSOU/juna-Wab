@@ -67,6 +67,36 @@ export default function HomeClient() {
 
       <div className="max-w-content mx-auto px-6 py-10 flex flex-col gap-12">
 
+        {/* Le Juna — nouveau pass repas multi-restaurants */}
+        {!search.trim() && (
+          <section className="relative overflow-hidden rounded-2xl bg-primary px-6 py-10 sm:px-10 sm:py-12 flex flex-col sm:flex-row items-center gap-8">
+            <div className="absolute -right-10 -top-10 w-48 h-48 rounded-full bg-white/10" aria-hidden="true" />
+            <div className="absolute -right-4 bottom-0 w-24 h-24 rounded-full bg-accent/30" aria-hidden="true" />
+            <div className="relative flex-1 flex flex-col gap-4 text-center sm:text-left items-center sm:items-start">
+              <span className="inline-flex items-center gap-1.5 bg-white/15 text-white text-xs font-bold uppercase tracking-widest px-3 py-1.5 rounded-full">
+                Nouveau
+              </span>
+              <h2 className="text-2xl sm:text-3xl font-bold text-white">Le Juna</h2>
+              <p className="text-white/90 text-sm sm:text-base leading-relaxed max-w-md">
+                Un seul pass, plusieurs restaurants. Achetez vos repas à l&apos;avance et commandez-les quand vous voulez, où vous voulez parmi nos prestataires partenaires — sans engagement de planning.
+              </p>
+              <Link
+                href="/juna"
+                className="inline-flex items-center gap-2 bg-white text-primary font-semibold text-sm px-5 py-3 rounded-xl hover:bg-white/90 transition-colors"
+              >
+                Découvrir Le Juna
+                <span aria-hidden>→</span>
+              </Link>
+            </div>
+            <div className="relative flex-shrink-0 w-28 h-28 sm:w-36 sm:h-36 rounded-2xl bg-white/10 flex items-center justify-center">
+              <svg width="56" height="56" viewBox="0 0 24 24" fill="none" stroke="white" strokeWidth="1.6">
+                <path d="M3 10a2 2 0 002-2 2 2 0 00-2-2V4a2 2 0 012-2h14a2 2 0 012 2v2a2 2 0 00-2 2 2 2 0 002 2v2a2 2 0 00-2 2 2 2 0 002 2v2a2 2 0 01-2 2H5a2 2 0 01-2-2v-2a2 2 0 002-2 2 2 0 00-2-2v-2z"/>
+                <line x1="12" y1="4" x2="12" y2="20" strokeDasharray="2 2"/>
+              </svg>
+            </div>
+          </section>
+        )}
+
         {/* Résultats de recherche */}
         {search.trim() && (
           <section ref={resultsRef}>

@@ -105,6 +105,35 @@ export default function DashboardOrderDetailPage() {
 
       <SubscriptionInstructions instructions={order.subscription?.instructions} />
 
+      {/* Client */}
+      {order.user && (
+        <div className="bg-white rounded-xl border border-border p-5 flex flex-col gap-3">
+          <p className="text-xs font-semibold text-text-light uppercase tracking-widest">Client</p>
+          <div className="flex items-center justify-between">
+            <span className="text-text-secondary text-sm">Nom</span>
+            <span className="font-medium text-sm text-right">{order.user.name}</span>
+          </div>
+          {order.user.phone && (
+            <div className="flex items-center justify-between">
+              <span className="text-text-secondary text-sm">Téléphone</span>
+              <a href={`tel:${order.user.phone}`} className="font-medium text-sm text-primary hover:underline">{order.user.phone}</a>
+            </div>
+          )}
+          {order.user.email && (
+            <div className="flex items-center justify-between gap-4">
+              <span className="text-text-secondary text-sm flex-shrink-0">Email</span>
+              <a href={`mailto:${order.user.email}`} className="font-medium text-sm text-primary hover:underline text-right break-all">{order.user.email}</a>
+            </div>
+          )}
+          {order.user.phone && (
+            <a href={`tel:${order.user.phone}`} className="inline-flex items-center justify-center gap-2 h-10 rounded-lg bg-primary text-white text-sm font-semibold hover:bg-primary-light transition-colors mt-1">
+              <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2"><path d="M22 16.92v3a2 2 0 01-2.18 2 19.79 19.79 0 01-8.63-3.07 19.5 19.5 0 01-6-6 19.79 19.79 0 01-3.07-8.67A2 2 0 014.11 2h3a2 2 0 012 1.72c.127.96.361 1.903.7 2.81a2 2 0 01-.45 2.11L8.09 9.91a16 16 0 006 6l1.27-1.27a2 2 0 012.11-.45c.907.339 1.85.573 2.81.7A2 2 0 0122 16.92z"/></svg>
+              Appeler le client
+            </a>
+          )}
+        </div>
+      )}
+
       {/* Infos commande */}
       <div className="bg-white rounded-xl border border-border overflow-hidden">
         <div className="px-5 py-4 border-b border-border">
@@ -112,7 +141,6 @@ export default function DashboardOrderDetailPage() {
         </div>
         <div className="divide-y divide-border">
           <Row label="Abonnement" value={order.subscription?.name ?? '—'} />
-          <Row label="Client" value={order.user?.name ?? '—'} />
           <Row label="Votre part hors livraison" value={formatPrice(amount, order.currency)} bold />
           <Row
             label="Livraison"

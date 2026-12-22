@@ -41,6 +41,7 @@ export type OrderStatus =
   | 'PENDING'
   | 'CONFIRMED'
   | 'ACTIVE'
+  | 'ACCEPTED'
   | 'COMPLETED'
   | 'CANCELLED'
 
@@ -158,6 +159,11 @@ export interface Provider {
   userId?: string
 }
 
+export interface MealIncludedItem {
+  label: string
+  quantity?: number
+}
+
 export interface Meal {
   id: string
   name: string
@@ -171,6 +177,7 @@ export interface Meal {
   pricings?: MealPricing[]
   mealType?: MealType
   isActive?: boolean
+  includedItems?: MealIncludedItem[] | null
   providerId?: string
   provider?: { id: string; businessName: string; logo?: string | null; isVerified?: boolean }
   subscriptions?: { id: string; name: string }[]
@@ -289,7 +296,7 @@ export interface Order {
     provider?: { id: string; businessName?: string; name?: string }
   }
   userId?: string
-  user?: Pick<User, 'id' | 'name'>
+  user?: Pick<User, 'id' | 'name' | 'email' | 'phone'>
   status: OrderStatus
   deliveryMethod: DeliveryMethod
   deliveryAddress?: string
@@ -495,6 +502,130 @@ export interface SubscriptionForm {
   preparationHours?: number
 }
 
+// ============================================================
+// LE JUNA
+// ============================================================
+
+export interface JunaOfferMeal {
+  id: string
+  name: string
+  description?: string
+  price?: number
+  priceType?: MealPriceType
+  imageUrl?: string | null
+  mealType: MealType
+  isActive: boolean
+  includedItems?: MealIncludedItem[] | null
+  provider: { id: string; businessName: string; logo?: string | null; status: string; acceptsDelivery: boolean; acceptsPickup: boolean }
+}
+
+export interface JunaOfferItem {
+  id: string
+  offerId: string
+  mealId: string
+  meal: JunaOfferMeal
+}
+
+export interface JunaOffer {
+  id: string
+  name: string
+  price: number
+  mealsIncluded: number
+  mealType: MealType
+  validityDays: number
+  bonusMeals: number
+  promoLabel?: string | null
+  isActive: boolean
+  createdAt: string
+  updatedAt: string
+  items: JunaOfferItem[]
+}
+
+export interface JunaPurchaseItemSnapshot {
+  mealId: string
+  providerId: string
+  providerName: string
+  name: string
+  description?: string | null
+  imageUrl?: string | null
+  includedItems?: MealIncludedItem[] | null
+  priceAtCheckout: number
+  available: boolean
+}
+
+export interface JunaPurchase {
+  id: string
+  userId: string
+  offerId: string
+  checkoutId: string
+  mealsTotal: number
+  mealsRemaining: number
+  purchasedAt: string
+  expiresAt: string
+  createdAt: string
+  updatedAt: string
+  checkout: {
+    offerNameSnapshot: string | null
+    mealTypeSnapshot: MealType | null
+    itemsSnapshot: JunaPurchaseItemSnapshot[]
+  }
+}
+
+export interface JunaCheckoutResult {
+  checkoutId: string
+  paymentId: string
+  reference: string | null
+  status: import('@/lib/api/payments').PaymentState
+  purchaseId: string | null
+  message: string
+}
+
+export interface JunaOrder {
+  id: string
+  orderNumber: string
+  userId: string
+  // Présent uniquement quand le backend l'inclut (vue restaurant/client) —
+  // jamais garanti selon l'endpoint appelé.
+  user?: Pick<User, 'id' | 'name' | 'email' | 'phone'>
+  junaPurchaseId: string
+  mealId: string | null
+  mealNameSnapshot: string | null
+  junaProviderIdSnapshot: string | null
+  junaProviderNameSnapshot: string | null
+  mealContentSnapshot?: { description?: string; imageUrl?: string | null; includedItems?: MealIncludedItem[] | null } | null
+  mealUnitPriceSnapshot: number | null
+  junaCommissionAmount: number | null
+  junaQuantity: number | null
+  amount: number
+  providerAmount: number
+  currency?: string
+  status: OrderStatus
+  deliveryMethod: DeliveryMethod
+  deliveryAddress?: string | null
+  deliveryCity?: string | null
+  pickupLocation?: string | null
+  acceptedAt?: string | null
+  refusedAt?: string | null
+  cancelledAt?: string | null
+  cancellationReason?: string | null
+  autoConfirmAt?: string | null
+  receivedConfirmedAt?: string | null
+  receivedConfirmedBy?: string | null
+  junaAutoConfirmBlockedAt?: string | null
+  createdAt: string
+  updatedAt?: string
+}
+
+export interface CreateJunaOrderForm {
+  junaPurchaseId: string
+  mealId: string
+  quantity?: number
+  deliveryMethod: DeliveryMethod
+  deliveryAddress?: string
+  deliveryCity?: string
+  pickupLocation?: string
+}
+
 export interface MealForm {
   name: string
   description: string
@@ -506,4 +637,5 @@ export interface MealForm {
   priceMax?: number
   priceGuideline?: string
   pricings?: { label: string; price: number }[]
+  includedItems?: MealIncludedItem[]
 }

@@ -27,6 +27,7 @@ const PRICE_TYPE_LABELS: Record<MealPriceType, string> = {
 }
 
 interface PricingRow { label: string; price: string }
+interface IncludedItemRow { label: string; quantity: string }
 
 interface MealFormState {
   name: string
@@ -39,6 +40,7 @@ interface MealFormState {
   priceMax: string
   pricings: PricingRow[]
   priceGuideline: string
+  includedItems: IncludedItemRow[]
 }
 
 const DEFAULT_FORM: MealFormState = {
@@ -46,6 +48,7 @@ const DEFAULT_FORM: MealFormState = {
   priceType: 'FIXED', price: '', priceMin: '', priceMax: '',
   pricings: [{ label: '', price: '' }, { label: '', price: '' }],
   priceGuideline: '',
+  includedItems: [],
 }
 
 // ─── Helpers ─────────────────────────────────────────────────
@@ -136,11 +139,15 @@ export default function DashboardMealsPage() {
   }
 
   const buildPayload = () => {
+    const includedItems = form.includedItems
+      .filter(i => i.label.trim())
+      .map(i => ({ label: i.label.trim(), ...(Number(i.quantity) > 1 ? { quantity: Number(i.quantity) } : {}) }))
     const base = {
       name: form.name, description: form.description,
       mealType: form.mealType, imageUrl: form.imageUrl,
       priceType: form.priceType,
       ...(form.priceGuideline.trim() ? { priceGuideline: form.priceGuideline.trim() } : {}),
+      includedItems,
     }
     if (form.priceType === 'FIXED') return { ...base, price: Number(form.price) }
     if (form.priceType === 'RANGE') return { ...base, priceMin: Number(form.priceMin), priceMax: Number(form.priceMax) }
@@ -186,6 +193,9 @@ export default function DashboardMealsPage() {
         ? meal.pricings.map(p => ({ label: p.label, price: String(p.price) }))
         : [{ label: '', price: '' }, { label: '', price: '' }],
       priceGuideline: meal.priceGuideline ?? '',
+      includedItems: meal.includedItems?.length
+        ? meal.includedItems.map(i => ({ label: i.label, quantity: i.quantity ? String(i.quantity) : '' }))
+        : [],
     })
     setEditingId(meal.id)
     setShowForm(true)
@@ -212,6 +222,11 @@ export default function DashboardMealsPage() {
   const removePricingRow = (i: number) => setForm(f => ({ ...f, pricings: f.pricings.filter((_, idx) => idx !== i) }))
   const updatePricingRow = (i: number, field: 'label' | 'price', value: string) =>
     setForm(f => ({ ...f, pricings: f.pricings.map((p, idx) => idx === i ? { ...p, [field]: value } : p) }))
+
+  const addIncludedItemRow = () => setForm(f => ({ ...f, includedItems: [...f.includedItems, { label: '', quantity: '' }] }))
+  const removeIncludedItemRow = (i: number) => setForm(f => ({ ...f, includedItems: f.includedItems.filter((_, idx) => idx !== i) }))
+  const updateIncludedItemRow = (i: number, field: 'label' | 'quantity', value: string) =>
+    setForm(f => ({ ...f, includedItems: f.includedItems.map((it, idx) => idx === i ? { ...it, [field]: value } : it) }))
 
   if (loading) return <div className="p-10 text-center text-text-secondary">Chargement...</div>
 
@@ -327,6 +342,43 @@ export default function DashboardMealsPage() {
             </div>
           </div>
 
+          {/* Composition */}
+          <div className="flex flex-col gap-3">
+            <div>
+              <label className="text-sm font-medium text-text-primary">Composition du plat <span className="font-normal text-text-secondary">(optionnel)</span></label>
+              <p className="text-xs text-text-secondary mt-0.5">Ce que contient le plat (ex : riz, poulet, jus) - affiché au client, notamment pour les plats inclus dans Le Juna.</p>
+            </div>
+            {form.includedItems.map((row, i) => (
+              <div key={i} className="flex items-center gap-2">
+                <input
+                  type="text"
+                  value={row.label}
+                  onChange={e => updateIncludedItemRow(i, 'label', e.target.value)}
+                  placeholder="Ex : Riz blanc"
+                  maxLength={100}
+                  className="flex-1 px-3 py-2 rounded-lg border border-border text-sm focus:outline-none focus:ring-2 focus:ring-primary"
+                />
+                <input
+                  type="number"
+                  min={1}
+                  value={row.quantity}
+                  onChange={e => updateIncludedItemRow(i, 'quantity', e.target.value)}
+                  placeholder="Qté"
+                  className="w-20 px-3 py-2 rounded-lg border border-border text-sm focus:outline-none focus:ring-2 focus:ring-primary"
+                />
+                <button type="button" onClick={() => removeIncludedItemRow(i)} className="w-8 h-8 rounded-lg flex items-center justify-center text-red-500 hover:bg-red-50 transition-colors flex-shrink-0">
+                  <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.5"><line x1="18" y1="6" x2="6" y2="18"/><line x1="6" y1="6" x2="18" y2="18"/></svg>
+                </button>
+              </div>
+            ))}
+            {form.includedItems.length < 20 && (
+              <button type="button" onClick={addIncludedItemRow} className="text-sm text-primary font-medium flex items-center gap-1.5 hover:underline w-fit">
+                <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.5"><line x1="12" y1="5" x2="12" y2="19"/><line x1="5" y1="12" x2="19" y2="12"/></svg>
+                Ajouter un élément
+              </button>
+            )}
+          </div>
+
           {/* Photo */}
           <div>
             <label className="text-sm font-medium text-text-primary block mb-1">Photo *</label>
@@ -394,6 +446,11 @@ export default function DashboardMealsPage() {
                   </KebabMenu>
                 </div>
                 {meal.description && <p className="text-xs text-text-secondary line-clamp-2">{meal.description}</p>}
+                {meal.includedItems && meal.includedItems.length > 0 && (
+                  <p className="text-xs text-text-light line-clamp-1">
+                    {meal.includedItems.map(i => i.quantity && i.quantity > 1 ? `${i.label} ×${i.quantity}` : i.label).join(', ')}
+                  </p>
+                )}
                 {displayPrice(meal) && <p className="font-bold text-primary text-sm">{displayPrice(meal)}</p>}
                 {meal.priceGuideline && <p className="text-xs text-text-light italic">{meal.priceGuideline}</p>}
               </div>
