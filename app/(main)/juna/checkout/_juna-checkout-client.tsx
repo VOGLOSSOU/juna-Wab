@@ -9,6 +9,7 @@ import { getJunaOffer, purchaseJunaOffer, getJunaCheckoutStatus } from '@/lib/ap
 import { MOBILE_MONEY_OPERATORS, normalizePaymentPhone } from '@/lib/utils/payment'
 import type { MobileMoneyProvider } from '@/lib/utils/payment'
 import { generateRequestId } from '@/lib/utils/request-id'
+import { readOwnedIntent, writeOwnedIntent, clearOwnedIntent, type OwnedIntent } from '@/lib/utils/session-intent'
 import { Button } from '@/components/ui/button'
 import { Input } from '@/components/ui/input'
 import { formatPrice, MEAL_TYPE_LABELS } from '@/lib/utils'
@@ -17,31 +18,19 @@ import type { JunaOffer, JunaCheckoutResult } from '@/types'
 
 type Phase = 'loading' | 'form' | 'submitting' | 'processing' | 'failed' | 'confirmed' | 'error'
 
-interface JunaCheckoutIntent { clientRequestId: string; checkoutId?: string; ownerId: string }
+interface JunaCheckoutIntent extends OwnedIntent { clientRequestId: string; checkoutId?: string }
 
 function storageKey(offerId: string) {
   return `juna-checkout:${offerId}`
 }
-// L'appartenance est vérifiée depuis la donnée persistée elle-même (ownerId),
-// jamais depuis une ref en mémoire : un rechargement de page recrée toujours
-// une ref à sa valeur initiale, ce qui effacerait l'intention à chaque
-// rechargement si on comparait contre une ref plutôt que contre le stockage.
-function readIntent(offerId: string, accountId: string): JunaCheckoutIntent | null {
-  if (typeof window === 'undefined') return null
-  try {
-    const raw = window.sessionStorage.getItem(storageKey(offerId))
-    if (!raw) return null
-    const parsed = JSON.parse(raw) as JunaCheckoutIntent
-    return parsed.ownerId === accountId ? parsed : null
-  } catch { return null }
+function readIntent(offerId: string, accountId: string) {
+  return readOwnedIntent<JunaCheckoutIntent>(storageKey(offerId), accountId)
 }
 function writeIntent(offerId: string, intent: JunaCheckoutIntent) {
-  if (typeof window === 'undefined') return
-  try { window.sessionStorage.setItem(storageKey(offerId), JSON.stringify(intent)) } catch { /* ignore */ }
+  writeOwnedIntent(storageKey(offerId), intent)
 }
 function clearIntent(offerId: string) {
-  if (typeof window === 'undefined') return
-  try { window.sessionStorage.removeItem(storageKey(offerId)) } catch { /* ignore */ }
+  clearOwnedIntent(storageKey(offerId))
 }
 
 export function JunaCheckoutForm() {
@@ -71,25 +60,32 @@ export function JunaCheckoutForm() {
   // persistée porte elle-même le compte propriétaire (ownerId) : un
   // rechargement de page garde donc sa reprise, et seule une intention
   // appartenant à un autre compte est ignorée/écrasée.
+  //
+  // La reprise est résolue en premier, indépendamment du chargement de
+  // l'offre : si l'offre a été dépubliée entre-temps, un paiement déjà
+  // engagé doit quand même pouvoir être vérifié jusqu'à son terme.
   useEffect(() => {
     if (!hydrated || !isAuthenticated || !offerId || !accountId) return
+
+    const intent = readIntent(offerId, accountId)
+    if (intent?.checkoutId) {
+      clientRequestId.current = intent.clientRequestId
+      setCheckoutId(intent.checkoutId)
+      setPhase('processing')
+      void checkStatus(intent.checkoutId)
+    } else {
+      clientRequestId.current = intent?.clientRequestId ?? generateRequestId()
+      writeIntent(offerId, { clientRequestId: clientRequestId.current, ownerId: accountId })
+      setPhase('form')
+    }
+
     let current = true
-    setPhase('loading')
+    setOffer(null)
     getJunaOffer(offerId).then(data => {
-      if (!current) return
-      setOffer(data)
-      const intent = readIntent(offerId, accountId)
-      if (intent?.checkoutId) {
-        clientRequestId.current = intent.clientRequestId
-        setCheckoutId(intent.checkoutId)
-        setPhase('processing')
-        void checkStatus(intent.checkoutId)
-      } else {
-        clientRequestId.current = intent?.clientRequestId ?? generateRequestId()
-        writeIntent(offerId, { clientRequestId: clientRequestId.current, ownerId: accountId })
-        setPhase('form')
-      }
-    }).catch(() => { if (current) setPhase('error') })
+      if (current) setOffer(data)
+      // Une offre qui ne charge pas ne doit faire échouer que le formulaire
+      // d'achat, jamais une reprise de paiement déjà en cours.
+    }).catch(() => { if (current) setPhase(prev => prev === 'form' ? 'error' : prev) })
     return () => { current = false }
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [hydrated, isAuthenticated, accountId, offerId])
@@ -143,7 +139,7 @@ export function JunaCheckoutForm() {
       applyResult(result)
     } catch (err) {
       if (!mounted.current) return
-      setError(getApiErrorMessage(err, 'Impossible de confirmer l\'achat. Vérifiez votre connexion, puis réessayez — nous ne relancerons jamais un second paiement.'))
+      setError(getApiErrorMessage(err, 'Impossible de confirmer l\'achat. Vérifiez votre connexion, puis réessayez : nous ne relancerons jamais un second paiement.'))
       setPhase('form')
     } finally {
       if (mounted.current) setBusy(false)
@@ -154,7 +150,7 @@ export function JunaCheckoutForm() {
     return <div className="max-w-md mx-auto px-4 py-12 text-center" role="status">Chargement...</div>
   }
 
-  if (!offerId || phase === 'error' || !offer) {
+  if (!offerId || phase === 'error') {
     return (
       <div className="mx-auto flex max-w-md flex-col gap-5 px-4 py-12 text-center">
         <p className="text-text-secondary">{!offerId ? 'Choisissez un pass Le Juna pour continuer.' : 'Impossible de charger ce pass.'}</p>
@@ -163,8 +159,10 @@ export function JunaCheckoutForm() {
     )
   }
 
-  const totalMeals = offer.mealsIncluded + offer.bonusMeals
-  const summary = (
+  const totalMeals = offer ? offer.mealsIncluded + offer.bonusMeals : 0
+  // Absent le temps du chargement, ou si l'offre a depuis été dépubliée -
+  // une reprise de paiement en cours doit pouvoir s'afficher sans lui.
+  const summary = offer && (
     <div className="flex min-w-0 items-center gap-4 rounded-xl border border-border bg-white p-5">
       <div className="relative h-16 w-20 shrink-0 overflow-hidden rounded-lg bg-primary flex items-center justify-center">
         <svg width="28" height="28" viewBox="0 0 24 24" fill="none" stroke="white" strokeWidth="1.6">
@@ -190,7 +188,7 @@ export function JunaCheckoutForm() {
         </div>
         <h1 className="text-2xl font-semibold">Vérification du paiement</h1>
         <p className="text-sm leading-relaxed text-text-secondary">
-          Si une demande apparaît sur votre téléphone, validez-la avec votre code PIN Mobile Money. Nous attendons la confirmation du paiement — ne fermez pas cette page et ne relancez pas l&apos;achat.
+          Si une demande apparaît sur votre téléphone, validez-la avec votre code PIN Mobile Money. Nous attendons la confirmation du paiement : ne fermez pas cette page et ne relancez pas l&apos;achat.
         </p>
         {summary}{errorBlock}
         <Button loading={checking} onClick={() => checkoutId && checkStatus(checkoutId, true)}>Vérifier à nouveau</Button>
@@ -210,6 +208,9 @@ export function JunaCheckoutForm() {
   }
 
   // phase === 'form' | 'submitting'
+  if (!offer) {
+    return <div className="max-w-md mx-auto px-4 py-12 text-center" role="status">Chargement...</div>
+  }
   return (
     <div className="mx-auto flex max-w-md flex-col gap-6 px-4 py-10">
       <h1 className="text-2xl font-semibold">Payer par Mobile Money</h1>{summary}

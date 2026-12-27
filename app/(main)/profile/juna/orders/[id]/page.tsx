@@ -11,9 +11,10 @@ import { createTicket, getMyTickets, type SupportTicket, type TicketCategory } f
 import { Button } from '@/components/ui/button'
 import { formatPrice, formatDate, JUNA_ORDER_STATUS_LABELS, ORDER_STATUS_COLORS, TICKET_CATEGORY_LABELS, TICKET_STATUS_LABELS } from '@/lib/utils'
 import { getApiErrorMessage, isNotFoundError, showApiError } from '@/lib/utils/api-error'
+import { createRequestGuard } from '@/lib/utils/request-guard'
+import { findActiveTicket, canReportNewIssue } from '@/lib/utils/juna-claims'
 import type { JunaOrder } from '@/types'
 
-const ACTIVE_TICKET_STATUSES = new Set(['OPEN', 'IN_PROGRESS', 'ESCALATED'])
 const CATEGORY_OPTIONS: TicketCategory[] = ['DELIVERY', 'QUALITY', 'PAYMENT', 'OTHER']
 
 function Skeleton() {
@@ -32,13 +33,17 @@ export default function JunaOrderDetailPage() {
   const { isAuthenticated, hydrated } = useAuthGuard()
 
   const [order, setOrder] = useState<JunaOrder | null>(null)
-  const [ticket, setTicket] = useState<SupportTicket | null>(null)
+  const [tickets, setTickets] = useState<SupportTicket[]>([])
   const [loading, setLoading] = useState(true)
   const [refreshing, setRefreshing] = useState(false)
   const [notFound, setNotFound] = useState(false)
   const [loadError, setLoadError] = useState(false)
   const [busy, setBusy] = useState<'confirm' | 'cancel' | null>(null)
   const action = useRef<string | null>(null)
+  // Une actualisation manuelle lente et un retour d'onglet plus rapide
+  // peuvent se chevaucher : seule la réponse de la requête la plus récente
+  // a le droit d'écrire l'état.
+  const loadGuard = useRef(createRequestGuard())
 
   const [showTicketForm, setShowTicketForm] = useState(false)
   const [ticketCategory, setTicketCategory] = useState<TicketCategory>('DELIVERY')
@@ -50,15 +55,21 @@ export default function JunaOrderDetailPage() {
   function load(opts: { silent?: boolean } = {}) {
     if (!opts.silent) { setLoading(true); setNotFound(false); setLoadError(false) }
     else setRefreshing(true)
+    const version = loadGuard.current.next()
     return Promise.all([
       getJunaOrder(id),
       getMyTickets({ orderId: id }).catch(() => ({ items: [] as SupportTicket[], total: 0 })),
     ]).then(([orderData, ticketsData]) => {
+      if (!loadGuard.current.isCurrent(version)) return // une requête plus récente a déjà répondu
       setOrder(orderData)
-      const active = ticketsData.items.find(t => ACTIVE_TICKET_STATUSES.has(t.status)) ?? ticketsData.items[0] ?? null
-      setTicket(active)
-    }).catch(err => { if (isNotFoundError(err)) setNotFound(true); else setLoadError(true) })
-      .finally(() => { setLoading(false); setRefreshing(false) })
+      setTickets(ticketsData.items)
+    }).catch(err => {
+      if (!loadGuard.current.isCurrent(version)) return
+      if (isNotFoundError(err)) setNotFound(true); else setLoadError(true)
+    }).finally(() => {
+      if (!loadGuard.current.isCurrent(version)) return
+      setLoading(false); setRefreshing(false)
+    })
   }
 
   useEffect(() => {
@@ -123,7 +134,7 @@ export default function JunaOrderDetailPage() {
         subject: ticketSubject.trim(),
         description: ticketDescription.trim(),
       })
-      setTicket(created)
+      setTickets(prev => [created, ...prev])
       setShowTicketForm(false)
       toast.success('Réclamation envoyée. Notre support va vérifier votre commande.')
     } catch (err) {
@@ -160,8 +171,9 @@ export default function JunaOrderDetailPage() {
   const autoConfirmHint = order.status === 'ACCEPTED' && order.autoConfirmAt && !order.junaAutoConfirmBlockedAt
     ? new Date(order.autoConfirmAt).getTime() > Date.now()
     : false
-  const hasActiveTicket = !!ticket && ACTIVE_TICKET_STATUSES.has(ticket.status)
-  const canReportIssue = order.status !== 'CANCELLED' && !hasActiveTicket
+  const activeTicket = findActiveTicket(tickets)
+  const latestTicket = tickets[0] ?? null
+  const canReportIssue = canReportNewIssue(order.status, tickets)
 
   return (
     <div className="max-w-lg mx-auto px-4 py-8 sm:px-6 sm:py-10 flex flex-col gap-6">
@@ -273,18 +285,18 @@ export default function JunaOrderDetailPage() {
       )}
 
       {/* Réclamation */}
-      {ticket ? (
+      {activeTicket ? (
         <div className="bg-white rounded-xl border border-border p-5 flex flex-col gap-2">
           <div className="flex items-center justify-between">
             <p className="text-xs font-semibold text-text-light uppercase tracking-widest">Réclamation</p>
             <span className="text-xs font-medium px-2.5 py-0.5 rounded-full bg-surface-grey text-text-secondary">
-              {TICKET_STATUS_LABELS[ticket.status]}
+              {TICKET_STATUS_LABELS[activeTicket.status]}
             </span>
           </div>
-          <p className="text-sm font-medium text-text-primary">{ticket.subject}</p>
-          <p className="text-sm text-text-secondary">{ticket.description}</p>
-          {ticket.resolutionNote && (
-            <p className="text-sm text-primary mt-1">Réponse du support : {ticket.resolutionNote}</p>
+          <p className="text-sm font-medium text-text-primary">{activeTicket.subject}</p>
+          <p className="text-sm text-text-secondary">{activeTicket.description}</p>
+          {activeTicket.resolutionNote && (
+            <p className="text-sm text-primary mt-1">Réponse du support : {activeTicket.resolutionNote}</p>
           )}
         </div>
       ) : showTicketForm ? (
@@ -330,8 +342,26 @@ export default function JunaOrderDetailPage() {
             <Button variant="ghost" disabled={ticketSubmitting} onClick={() => setShowTicketForm(false)}>Annuler</Button>
           </div>
         </div>
-      ) : canReportIssue && (
-        <Button variant="outline" onClick={() => setShowTicketForm(true)}>Signaler un problème</Button>
+      ) : (
+        <div className="flex flex-col gap-3">
+          {latestTicket && (
+            <div className="bg-white rounded-xl border border-border p-5 flex flex-col gap-2 opacity-80">
+              <div className="flex items-center justify-between">
+                <p className="text-xs font-semibold text-text-light uppercase tracking-widest">Réclamation précédente</p>
+                <span className="text-xs font-medium px-2.5 py-0.5 rounded-full bg-surface-grey text-text-secondary">
+                  {TICKET_STATUS_LABELS[latestTicket.status]}
+                </span>
+              </div>
+              <p className="text-sm font-medium text-text-primary">{latestTicket.subject}</p>
+              {latestTicket.resolutionNote && (
+                <p className="text-sm text-text-secondary mt-1">Réponse du support : {latestTicket.resolutionNote}</p>
+              )}
+            </div>
+          )}
+          {canReportIssue && (
+            <Button variant="outline" onClick={() => setShowTicketForm(true)}>Signaler un problème</Button>
+          )}
+        </div>
       )}
 
       {(canCancel || canConfirmReceived) && (

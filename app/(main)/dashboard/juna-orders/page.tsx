@@ -9,6 +9,7 @@ import { getProviderJunaOrders, acceptJunaOrder } from '@/lib/api/juna'
 import { Button } from '@/components/ui/button'
 import { formatPrice, formatDate, JUNA_PROVIDER_ORDER_STATUS_LABELS, ORDER_STATUS_COLORS } from '@/lib/utils'
 import { showApiError } from '@/lib/utils/api-error'
+import { createRequestGuard } from '@/lib/utils/request-guard'
 import toast from 'react-hot-toast'
 import type { JunaOrder, OrderStatus } from '@/types'
 
@@ -26,18 +27,21 @@ export default function DashboardJunaOrdersPage() {
   const router = useRouter()
   const [orders, setOrders] = useState<JunaOrder[]>([])
   const [loading, setLoading] = useState(true)
+  const [refreshing, setRefreshing] = useState(false)
   const [error, setError] = useState(false)
   const [filter, setFilter] = useState<OrderStatus | ''>('')
   const [acceptingId, setAcceptingId] = useState<string | null>(null)
   const busy = useRef<string | null>(null)
+  const loadGuard = useRef(createRequestGuard())
 
-  function load() {
-    setLoading(true)
-    setError(false)
+  function load(opts: { silent?: boolean } = {}) {
+    if (!opts.silent) { setLoading(true); setError(false) }
+    else setRefreshing(true)
+    const version = loadGuard.current.next()
     getProviderJunaOrders()
-      .then(setOrders)
-      .catch(() => setError(true))
-      .finally(() => setLoading(false))
+      .then(data => { if (loadGuard.current.isCurrent(version)) setOrders(data) })
+      .catch(() => { if (loadGuard.current.isCurrent(version)) setError(true) })
+      .finally(() => { if (loadGuard.current.isCurrent(version)) { setLoading(false); setRefreshing(false) } })
   }
 
   useEffect(() => {
@@ -49,6 +53,17 @@ export default function DashboardJunaOrdersPage() {
     load()
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [hydrated, isAuthenticated, isProvider, router])
+
+  // Une nouvelle commande client n'arrive jamais toute seule à l'écran : on
+  // réactualise au retour sur l'onglet.
+  useEffect(() => {
+    function onVisible() {
+      if (document.visibilityState === 'visible' && hydrated && isAuthenticated && isProvider) load({ silent: true })
+    }
+    document.addEventListener('visibilitychange', onVisible)
+    return () => document.removeEventListener('visibilitychange', onVisible)
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [hydrated, isAuthenticated, isProvider])
 
   async function handleAccept(id: string) {
     if (busy.current) return
@@ -89,6 +104,17 @@ export default function DashboardJunaOrdersPage() {
             {pendingCount > 0 && (
               <span className="text-accent text-sm font-semibold">{pendingCount} en attente</span>
             )}
+            <button
+              onClick={() => load({ silent: true })}
+              disabled={refreshing}
+              title="Actualiser"
+              className="w-9 h-9 rounded-lg border border-border flex items-center justify-center text-text-secondary hover:bg-surface-grey hover:text-text-primary transition-colors disabled:opacity-50 flex-shrink-0"
+            >
+              <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" className={refreshing ? 'animate-spin' : ''}>
+                <polyline points="23 4 23 10 17 10" /><polyline points="1 20 1 14 7 14" />
+                <path d="M3.51 9a9 9 0 0114.85-3.36L23 10M1 14l4.64 4.36A9 9 0 0020.49 15" />
+              </svg>
+            </button>
             <Link href="/dashboard" className="flex items-center gap-1.5 px-3 py-2 rounded-lg bg-primary/10 text-primary text-sm font-semibold hover:bg-primary/20 transition-colors">
               <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2"><rect x="3" y="3" width="7" height="7"/><rect x="14" y="3" width="7" height="7"/><rect x="14" y="14" width="7" height="7"/><rect x="3" y="14" width="7" height="7"/></svg>
               Dashboard
@@ -114,7 +140,7 @@ export default function DashboardJunaOrdersPage() {
       {error ? (
         <div className="flex flex-col items-center gap-4 py-16 text-text-secondary text-center">
           <p className="text-sm">Impossible de charger vos commandes Juna. Vérifiez votre connexion.</p>
-          <button onClick={load} className="text-primary text-sm font-medium hover:underline">Réessayer</button>
+          <button onClick={() => load()} className="text-primary text-sm font-medium hover:underline">Réessayer</button>
         </div>
       ) : filtered.length === 0 ? (
         <div className="flex flex-col items-center gap-3 py-16 text-center">

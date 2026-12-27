@@ -8,6 +8,7 @@ import { useCityStore } from '@/lib/store/city'
 import { useAuthStore } from '@/lib/store/auth'
 import { useFavoritesStore } from '@/lib/store/favorites'
 import { getSubscriptions } from '@/lib/api/subscriptions'
+import { createPaginatedLoader } from '@/lib/utils/paginated-loader'
 import {
   SUBSCRIPTION_TYPE_LABELS,
   SUBSCRIPTION_CATEGORY_LABELS,
@@ -43,33 +44,28 @@ export default function ExplorerClient() {
 
   const searchTimeout = useRef<ReturnType<typeof setTimeout> | null>(null)
   const observerRef = useRef<HTMLDivElement | null>(null)
-  // Source de vérité pour la pagination - jamais une valeur capturée dans la
-  // fermeture de fetchSubscriptions, qui ne se reconstruit pas à chaque page.
-  const pageRef = useRef(1)
-  // Incrémenté à chaque reset (changement de ville/filtre/recherche) : une
-  // réponse "charger plus" d'un scope précédent ne doit jamais s'appliquer
-  // après qu'un nouveau filtre a été choisi entre-temps.
-  const scopeRef = useRef(0)
+  // Toute la logique de séquencement (page à demander, réponses périmées à
+  // ignorer) vit ici, jamais dans une valeur capturée par ce useCallback -
+  // voir lib/utils/paginated-loader.ts et son test dédié.
+  const loader = useRef(createPaginatedLoader())
 
   const fetchSubscriptions = useCallback(
     async (reset = false) => {
       if (!selectedCity) return
-      if (reset) { pageRef.current = 1; scopeRef.current += 1 }
-      const scope = scopeRef.current
-      const currentPage = pageRef.current
+      const { page, scope } = loader.current.begin(reset)
       setLoading(true)
       try {
         const data = await getSubscriptions({
           cityId: selectedCity.id,
           sort,
-          page: currentPage,
+          page,
           limit: 20,
           ...(category && { category }),
           ...(type && { type }),
           ...(duration && { duration }),
           ...(search && { search }),
         })
-        if (scopeRef.current !== scope) return // un reset a eu lieu pendant la requête
+        if (!loader.current.isCurrent(scope)) return // un reset a eu lieu pendant la requête
         if (reset) {
           setSubscriptions(data.items)
         } else {
@@ -78,13 +74,13 @@ export default function ExplorerClient() {
             return [...prev, ...data.items.filter(s => !existingIds.has(s.id))]
           })
         }
-        pageRef.current = currentPage + 1
+        loader.current.advance(page)
         setHasMore(data.hasMore)
         setTotal(data.total)
       } catch {
         // silent
       } finally {
-        if (scopeRef.current === scope) setLoading(false)
+        if (loader.current.isCurrent(scope)) setLoading(false)
       }
     },
     // eslint-disable-next-line react-hooks/exhaustive-deps

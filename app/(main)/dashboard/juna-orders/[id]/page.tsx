@@ -10,6 +10,7 @@ import { getJunaOrder, acceptJunaOrder, refuseJunaOrder } from '@/lib/api/juna'
 import { Button } from '@/components/ui/button'
 import { formatPrice, formatDate, JUNA_PROVIDER_ORDER_STATUS_LABELS, ORDER_STATUS_COLORS } from '@/lib/utils'
 import { showApiError } from '@/lib/utils/api-error'
+import { createRequestGuard } from '@/lib/utils/request-guard'
 import type { JunaOrder } from '@/types'
 
 function Skeleton() {
@@ -30,11 +31,23 @@ export default function DashboardJunaOrderDetailPage() {
 
   const [order, setOrder] = useState<JunaOrder | null>(null)
   const [loading, setLoading] = useState(true)
+  const [refreshing, setRefreshing] = useState(false)
   const [notFound, setNotFound] = useState(false)
   const [busy, setBusy] = useState<'accept' | 'refuse' | null>(null)
   const [showRefuseReason, setShowRefuseReason] = useState(false)
   const [reason, setReason] = useState('')
   const action = useRef<string | null>(null)
+  const loadGuard = useRef(createRequestGuard())
+
+  function load(opts: { silent?: boolean } = {}) {
+    if (!opts.silent) { setLoading(true); setNotFound(false) }
+    else setRefreshing(true)
+    const version = loadGuard.current.next()
+    getJunaOrder(id)
+      .then(data => { if (loadGuard.current.isCurrent(version)) setOrder(data) })
+      .catch(() => { if (loadGuard.current.isCurrent(version)) setNotFound(true) })
+      .finally(() => { if (loadGuard.current.isCurrent(version)) { setLoading(false); setRefreshing(false) } })
+  }
 
   useEffect(() => {
     if (!hydrated || !isAuthenticated) return
@@ -42,14 +55,20 @@ export default function DashboardJunaOrderDetailPage() {
       router.replace('/profile')
       return
     }
-    let current = true
-    setLoading(true)
-    getJunaOrder(id)
-      .then(data => { if (current) setOrder(data) })
-      .catch(() => { if (current) setNotFound(true) })
-      .finally(() => { if (current) setLoading(false) })
-    return () => { current = false }
+    load()
+    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [id, hydrated, isAuthenticated, isProvider, router])
+
+  // Une décision du client (annulation) n'arrive jamais toute seule à
+  // l'écran : on réactualise au retour sur l'onglet.
+  useEffect(() => {
+    function onVisible() {
+      if (document.visibilityState === 'visible' && hydrated && isAuthenticated && isProvider) load({ silent: true })
+    }
+    document.addEventListener('visibilitychange', onVisible)
+    return () => document.removeEventListener('visibilitychange', onVisible)
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [id, hydrated, isAuthenticated, isProvider])
 
   async function handleAccept() {
     if (action.current) return
@@ -106,7 +125,18 @@ export default function DashboardJunaOrderDetailPage() {
         <button onClick={() => router.push('/dashboard/juna-orders')} className="w-8 h-8 flex items-center justify-center rounded-lg hover:bg-surface-grey transition-colors text-text-secondary">
           <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2"><polyline points="15 18 9 12 15 6" /></svg>
         </button>
-        <h1 className="text-2xl font-semibold">Commande {order.orderNumber}</h1>
+        <h1 className="text-2xl font-semibold flex-1">Commande {order.orderNumber}</h1>
+        <button
+          onClick={() => load({ silent: true })}
+          disabled={refreshing}
+          title="Actualiser"
+          className="w-8 h-8 flex items-center justify-center rounded-lg hover:bg-surface-grey transition-colors text-text-secondary disabled:opacity-50"
+        >
+          <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" className={refreshing ? 'animate-spin' : ''}>
+            <polyline points="23 4 23 10 17 10" /><polyline points="1 20 1 14 7 14" />
+            <path d="M3.51 9a9 9 0 0114.85-3.36L23 10M1 14l4.64 4.36A9 9 0 0020.49 15" />
+          </svg>
+        </button>
       </div>
 
       <div className="flex items-center justify-between bg-white rounded-xl border border-border p-4">
