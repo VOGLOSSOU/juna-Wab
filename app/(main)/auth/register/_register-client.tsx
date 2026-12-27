@@ -395,7 +395,7 @@ export default function RegisterClient() {
               <>
             <p className="text-sm text-text-secondary text-center">
               {geoStep === 'country'
-                ? 'Choisissez votre pays pour voir les prestataires disponibles près de chez vous.'
+                ? 'Choisissez votre pays pour profiter d’une meilleure expérience.'
                 : `Quelle ville en ${selectedCountry ? countryName(selectedCountry) : ''} ?`}
             </p>
 

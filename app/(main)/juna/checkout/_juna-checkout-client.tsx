@@ -17,17 +17,25 @@ import type { JunaOffer, JunaCheckoutResult } from '@/types'
 
 type Phase = 'loading' | 'form' | 'submitting' | 'processing' | 'failed' | 'confirmed' | 'error'
 
+interface JunaCheckoutIntent { clientRequestId: string; checkoutId?: string; ownerId: string }
+
 function storageKey(offerId: string) {
   return `juna-checkout:${offerId}`
 }
-function readIntent(offerId: string): { clientRequestId: string; checkoutId?: string } | null {
+// L'appartenance est vérifiée depuis la donnée persistée elle-même (ownerId),
+// jamais depuis une ref en mémoire : un rechargement de page recrée toujours
+// une ref à sa valeur initiale, ce qui effacerait l'intention à chaque
+// rechargement si on comparait contre une ref plutôt que contre le stockage.
+function readIntent(offerId: string, accountId: string): JunaCheckoutIntent | null {
   if (typeof window === 'undefined') return null
   try {
     const raw = window.sessionStorage.getItem(storageKey(offerId))
-    return raw ? JSON.parse(raw) : null
+    if (!raw) return null
+    const parsed = JSON.parse(raw) as JunaCheckoutIntent
+    return parsed.ownerId === accountId ? parsed : null
   } catch { return null }
 }
-function writeIntent(offerId: string, intent: { clientRequestId: string; checkoutId?: string }) {
+function writeIntent(offerId: string, intent: JunaCheckoutIntent) {
   if (typeof window === 'undefined') return
   try { window.sessionStorage.setItem(storageKey(offerId), JSON.stringify(intent)) } catch { /* ignore */ }
 }
@@ -53,25 +61,24 @@ export function JunaCheckoutForm() {
   const [checking, setChecking] = useState(false)
 
   const clientRequestId = useRef<string>('')
-  const owner = useRef<string | null>(null)
   const pollTimer = useRef<ReturnType<typeof setTimeout> | null>(null)
   const mounted = useRef(true)
 
   useEffect(() => { mounted.current = true; return () => { mounted.current = false; if (pollTimer.current) clearTimeout(pollTimer.current) } }, [])
 
-  // (Re)chargement complet si le pass ou le compte change — une reprise doit
-  // repartir du même jeton de requête que la tentative précédente.
+  // (Re)chargement complet si le pass ou le compte change - une reprise doit
+  // repartir du même jeton de requête que la tentative précédente. L'intention
+  // persistée porte elle-même le compte propriétaire (ownerId) : un
+  // rechargement de page garde donc sa reprise, et seule une intention
+  // appartenant à un autre compte est ignorée/écrasée.
   useEffect(() => {
-    if (!hydrated || !isAuthenticated || !offerId) return
-    const sameOwner = owner.current === accountId
-    owner.current = accountId ?? null
-    if (!sameOwner) clearIntent(offerId)
+    if (!hydrated || !isAuthenticated || !offerId || !accountId) return
     let current = true
     setPhase('loading')
     getJunaOffer(offerId).then(data => {
       if (!current) return
       setOffer(data)
-      const intent = sameOwner ? readIntent(offerId) : null
+      const intent = readIntent(offerId, accountId)
       if (intent?.checkoutId) {
         clientRequestId.current = intent.clientRequestId
         setCheckoutId(intent.checkoutId)
@@ -79,7 +86,7 @@ export function JunaCheckoutForm() {
         void checkStatus(intent.checkoutId)
       } else {
         clientRequestId.current = intent?.clientRequestId ?? generateRequestId()
-        writeIntent(offerId, { clientRequestId: clientRequestId.current })
+        writeIntent(offerId, { clientRequestId: clientRequestId.current, ownerId: accountId })
         setPhase('form')
       }
     }).catch(() => { if (current) setPhase('error') })
@@ -88,9 +95,9 @@ export function JunaCheckoutForm() {
   }, [hydrated, isAuthenticated, accountId, offerId])
 
   function applyResult(result: JunaCheckoutResult) {
-    if (!mounted.current) return
+    if (!mounted.current || !accountId) return
     setCheckoutId(result.checkoutId)
-    writeIntent(offerId, { clientRequestId: clientRequestId.current, checkoutId: result.checkoutId })
+    writeIntent(offerId, { clientRequestId: clientRequestId.current, checkoutId: result.checkoutId, ownerId: accountId })
     if (result.status === 'SUCCESS') {
       clearIntent(offerId)
       setPhase('confirmed')

@@ -31,7 +31,6 @@ export default function ExplorerClient() {
 
   const [subscriptions, setSubscriptions] = useState<Subscription[]>([])
   const [loading, setLoading] = useState(false)
-  const [page, setPage] = useState(1)
   const [hasMore, setHasMore] = useState(true)
   const [total, setTotal] = useState(0)
 
@@ -44,11 +43,20 @@ export default function ExplorerClient() {
 
   const searchTimeout = useRef<ReturnType<typeof setTimeout> | null>(null)
   const observerRef = useRef<HTMLDivElement | null>(null)
+  // Source de vérité pour la pagination - jamais une valeur capturée dans la
+  // fermeture de fetchSubscriptions, qui ne se reconstruit pas à chaque page.
+  const pageRef = useRef(1)
+  // Incrémenté à chaque reset (changement de ville/filtre/recherche) : une
+  // réponse "charger plus" d'un scope précédent ne doit jamais s'appliquer
+  // après qu'un nouveau filtre a été choisi entre-temps.
+  const scopeRef = useRef(0)
 
   const fetchSubscriptions = useCallback(
     async (reset = false) => {
       if (!selectedCity) return
-      const currentPage = reset ? 1 : page
+      if (reset) { pageRef.current = 1; scopeRef.current += 1 }
+      const scope = scopeRef.current
+      const currentPage = pageRef.current
       setLoading(true)
       try {
         const data = await getSubscriptions({
@@ -61,22 +69,22 @@ export default function ExplorerClient() {
           ...(duration && { duration }),
           ...(search && { search }),
         })
+        if (scopeRef.current !== scope) return // un reset a eu lieu pendant la requête
         if (reset) {
           setSubscriptions(data.items)
-          setPage(2)
         } else {
           setSubscriptions((prev) => {
             const existingIds = new Set(prev.map(s => s.id))
             return [...prev, ...data.items.filter(s => !existingIds.has(s.id))]
           })
-          setPage((p) => p + 1)
         }
+        pageRef.current = currentPage + 1
         setHasMore(data.hasMore)
         setTotal(data.total)
       } catch {
         // silent
       } finally {
-        setLoading(false)
+        if (scopeRef.current === scope) setLoading(false)
       }
     },
     // eslint-disable-next-line react-hooks/exhaustive-deps
@@ -121,7 +129,7 @@ export default function ExplorerClient() {
           </svg>
         </div>
         <h2 className="text-xl font-semibold">Choisissez votre ville</h2>
-        <p className="text-text-secondary text-sm max-w-sm">Pour voir les abonnements disponibles près de chez vous.</p>
+        <p className="text-text-secondary text-sm max-w-sm">Pour profiter d’une meilleure expérience.</p>
       </div>
     )
   }

@@ -5,13 +5,43 @@ import { useParams, useRouter } from 'next/navigation'
 import Link from 'next/link'
 import Image from 'next/image'
 import { useAuthGuard } from '@/lib/hooks/use-auth-guard'
-import { getJunaPurchase, getJunaOffer, createJunaOrder } from '@/lib/api/juna'
+import { useAuthStore } from '@/lib/store/auth'
+import { getJunaPurchase, createJunaOrder } from '@/lib/api/juna'
+import { getMeal } from '@/lib/api/meals'
 import { generateRequestId } from '@/lib/utils/request-id'
 import { Button } from '@/components/ui/button'
 import { Input } from '@/components/ui/input'
 import { formatPrice } from '@/lib/utils'
-import { getApiErrorCode, getApiErrorMessage } from '@/lib/utils/api-error'
+import { getApiErrorCode, getApiErrorMessage, isNotFoundError } from '@/lib/utils/api-error'
 import type { JunaPurchase, JunaPurchaseItemSnapshot, DeliveryMethod } from '@/types'
+
+interface JunaOrderIntent { clientRequestId: string; ownerId: string }
+
+function orderStorageKey(purchaseId: string, mealId: string) {
+  return `juna-order:${purchaseId}:${mealId}`
+}
+function readOrderIntent(purchaseId: string, mealId: string, accountId: string): string | null {
+  if (typeof window === 'undefined') return null
+  try {
+    const raw = window.sessionStorage.getItem(orderStorageKey(purchaseId, mealId))
+    if (!raw) return null
+    const parsed = JSON.parse(raw) as JunaOrderIntent
+    return parsed.ownerId === accountId ? parsed.clientRequestId : null
+  } catch { return null }
+}
+function writeOrderIntent(purchaseId: string, mealId: string, accountId: string, clientRequestId: string) {
+  if (typeof window === 'undefined') return
+  try {
+    window.sessionStorage.setItem(
+      orderStorageKey(purchaseId, mealId),
+      JSON.stringify({ clientRequestId, ownerId: accountId } satisfies JunaOrderIntent),
+    )
+  } catch { /* ignore */ }
+}
+function clearOrderIntent(purchaseId: string, mealId: string) {
+  if (typeof window === 'undefined') return
+  try { window.sessionStorage.removeItem(orderStorageKey(purchaseId, mealId)) } catch { /* ignore */ }
+}
 
 const FRIENDLY_ERRORS: Record<string, string> = {
   JUNA_MEAL_UNAVAILABLE: "Ce plat n'est plus disponible chez ce restaurant.",
@@ -35,12 +65,15 @@ export default function JunaOrderCreatePage() {
   const { purchaseId, mealId } = useParams<{ purchaseId: string; mealId: string }>()
   const router = useRouter()
   const { isAuthenticated, hydrated } = useAuthGuard()
+  const accountId = useAuthStore(state => state.user?.id)
 
   const [purchase, setPurchase] = useState<JunaPurchase | null>(null)
   const [item, setItem] = useState<JunaPurchaseItemSnapshot | null>(null)
-  const [modes, setModes] = useState<DeliveryMethod[]>(['DELIVERY', 'PICKUP'])
+  const [modes, setModes] = useState<DeliveryMethod[]>([])
+  const [modesError, setModesError] = useState(false)
   const [loading, setLoading] = useState(true)
   const [notFound, setNotFound] = useState(false)
+  const [loadError, setLoadError] = useState(false)
 
   const [deliveryMethod, setDeliveryMethod] = useState<DeliveryMethod | null>(null)
   const [address, setAddress] = useState('')
@@ -48,10 +81,13 @@ export default function JunaOrderCreatePage() {
   const [busy, setBusy] = useState(false)
   const [error, setError] = useState<string | null>(null)
   const submitting = useRef(false)
-  const clientRequestId = useRef(generateRequestId())
+  const clientRequestId = useRef('')
 
-  useEffect(() => {
-    if (!hydrated || !isAuthenticated) return
+  function load() {
+    setLoading(true)
+    setNotFound(false)
+    setLoadError(false)
+    setModesError(false)
     let current = true
     getJunaPurchase(purchaseId).then(data => {
       if (!current) return
@@ -59,24 +95,32 @@ export default function JunaOrderCreatePage() {
       if (!found) { setNotFound(true); return }
       setPurchase(data)
       setItem(found)
-      // Meilleur effort : si le plat est toujours dans l'offre en cours, on
-      // affine les modes de réception proposés. Un plat renommé/retiré de
-      // l'offre depuis l'achat retombe simplement sur les deux options.
-      getJunaOffer(data.offerId).then(offer => {
+      if (accountId) {
+        clientRequestId.current = readOrderIntent(purchaseId, mealId, accountId) ?? generateRequestId()
+        writeOrderIntent(purchaseId, mealId, accountId, clientRequestId.current)
+      }
+      // Source de vérité : le plat/restaurant actuel, jamais l'offre - une
+      // offre dépubliée ou modifiée depuis l'achat ne doit jamais faire
+      // apparaître un mode de réception que le restaurant ne propose plus.
+      getMeal(mealId).then(meal => {
         if (!current) return
-        const offerMeal = offer.items.find(i => i.mealId === mealId)?.meal
-        if (offerMeal) {
-          const available: DeliveryMethod[] = [
-            offerMeal.provider.acceptsDelivery ? 'DELIVERY' as const : null,
-            offerMeal.provider.acceptsPickup ? 'PICKUP' as const : null,
-          ].filter((m): m is DeliveryMethod => m !== null)
-          if (available.length > 0) { setModes(available); setDeliveryMethod(available[0]) }
-        }
-      }).catch(() => { /* best-effort only */ })
-    }).catch(() => { if (current) setNotFound(true) })
+        const available: DeliveryMethod[] = [
+          meal.provider?.acceptsDelivery ? 'DELIVERY' as const : null,
+          meal.provider?.acceptsPickup ? 'PICKUP' as const : null,
+        ].filter((m): m is DeliveryMethod => m !== null)
+        setModes(available)
+        setDeliveryMethod(available[0] ?? null)
+      }).catch(() => { if (current) setModesError(true) })
+    }).catch(err => { if (current) { if (isNotFoundError(err)) setNotFound(true); else setLoadError(true) } })
       .finally(() => { if (current) setLoading(false) })
     return () => { current = false }
-  }, [purchaseId, mealId, hydrated, isAuthenticated])
+  }
+
+  useEffect(() => {
+    if (!hydrated || !isAuthenticated || !accountId) return
+    return load()
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [purchaseId, mealId, hydrated, isAuthenticated, accountId])
 
   async function handleSubmit() {
     if (submitting.current || !purchase || !item) return
@@ -93,6 +137,7 @@ export default function JunaOrderCreatePage() {
         deliveryMethod,
         ...(deliveryMethod === 'DELIVERY' ? { deliveryAddress: address.trim(), deliveryCity: city.trim() || undefined } : {}),
       })
+      clearOrderIntent(purchaseId, mealId)
       router.replace(`/profile/juna/orders/${order.id}`)
     } catch (err) {
       const code = getApiErrorCode(err)
@@ -103,6 +148,15 @@ export default function JunaOrderCreatePage() {
   }
 
   if (!hydrated || !isAuthenticated || loading) return <Skeleton />
+
+  if (loadError) {
+    return (
+      <div className="max-w-md mx-auto px-6 py-20 text-center flex flex-col items-center gap-4">
+        <p className="text-text-secondary">Impossible de charger ce pass. Vérifiez votre connexion.</p>
+        <button onClick={load} className="text-primary text-sm font-medium hover:underline">Réessayer</button>
+      </div>
+    )
+  }
 
   if (notFound || !purchase || !item) {
     return (
@@ -142,7 +196,14 @@ export default function JunaOrderCreatePage() {
 
       <fieldset disabled={busy} className="flex flex-col gap-4 rounded-xl border border-border bg-white p-5">
         <legend className="px-1 font-semibold">Mode de réception</legend>
-        {modes.length > 1 ? (
+        {modesError ? (
+          <div className="flex flex-col items-start gap-2">
+            <p className="text-sm text-error">Impossible de vérifier les modes de réception proposés par ce restaurant.</p>
+            <button type="button" onClick={load} className="text-primary text-sm font-medium hover:underline">Réessayer</button>
+          </div>
+        ) : modes.length === 0 ? (
+          <p className="text-sm text-text-secondary">Ce restaurant ne propose aucun mode de réception pour le moment. Contactez le support.</p>
+        ) : modes.length > 1 ? (
           <div className="grid grid-cols-2 gap-3">
             {modes.map(mode => (
               <button type="button" key={mode} aria-pressed={deliveryMethod === mode}
@@ -168,9 +229,9 @@ export default function JunaOrderCreatePage() {
 
       {error && <p role="alert" className="rounded-lg border border-error/20 bg-red-50 p-3 text-sm text-error">{error}</p>}
 
-      <Button size="lg" loading={busy} onClick={handleSubmit}>Confirmer la commande</Button>
+      <Button size="lg" loading={busy} disabled={modes.length === 0} onClick={handleSubmit}>Confirmer la commande</Button>
       <p className="text-center text-xs text-text-secondary">
-        Ce plat sera prélevé sur votre pass dès que le restaurant acceptera votre commande.
+        Ce plat est réservé sur votre pass dès la commande. Il vous sera recrédité si le restaurant la refuse ou si vous l&apos;annulez avant son acceptation.
       </p>
     </div>
   )

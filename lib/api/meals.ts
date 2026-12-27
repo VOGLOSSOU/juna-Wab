@@ -6,6 +6,14 @@ export async function getMyMeals(): Promise<Meal[]> {
   return res.data.data
 }
 
+// Lecture publique d'un plat par ID - source de vérité pour les capacités
+// actuelles du restaurant (livraison/retrait), indépendamment d'une offre
+// Le Juna qui a pu depuis être dépubliée ou modifiée.
+export async function getMeal(id: string): Promise<Meal> {
+  const res = await apiClient.get<ApiResponse<Meal>>(`/meals/${encodeURIComponent(id)}`)
+  return res.data.data
+}
+
 export async function createMeal(data: MealForm) {
   const res = await apiClient.post<ApiResponse<Meal>>('/meals', data)
   return res.data.data

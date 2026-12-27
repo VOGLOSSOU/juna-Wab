@@ -84,7 +84,7 @@ export default function JunaOfferDetailClient() {
           <div className="bg-surface-grey rounded-xl p-3 flex flex-col gap-0.5">
             <p className="text-[10px] font-bold text-text-light uppercase tracking-widest">Plats inclus</p>
             <p className="text-sm font-semibold text-text-primary">
-              {totalMeals}{offer.bonusMeals > 0 && <span className="text-accent"> (+{offer.bonusMeals})</span>}
+              {totalMeals}{offer.bonusMeals > 0 && <span className="text-accent"> (dont {offer.bonusMeals} offert{offer.bonusMeals > 1 ? 's' : ''})</span>}
             </p>
           </div>
           <div className="bg-surface-grey rounded-xl p-3 flex flex-col gap-0.5">

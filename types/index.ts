@@ -179,7 +179,7 @@ export interface Meal {
   isActive?: boolean
   includedItems?: MealIncludedItem[] | null
   providerId?: string
-  provider?: { id: string; businessName: string; logo?: string | null; isVerified?: boolean }
+  provider?: { id: string; businessName: string; logo?: string | null; isVerified?: boolean; acceptsDelivery?: boolean; acceptsPickup?: boolean }
   subscriptions?: { id: string; name: string }[]
   createdAt?: string
 }

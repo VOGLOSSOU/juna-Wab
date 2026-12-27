@@ -141,7 +141,7 @@ export function GeoModal({ onClose }: { onClose: () => void }) {
           {hasChosen && <button type="button" disabled={saving} onClick={onClose} aria-label="Fermer le choix de ville" className="absolute right-4 top-4 flex h-9 w-9 items-center justify-center rounded-full text-text-secondary hover:bg-surface-grey disabled:opacity-50">✕</button>}
           <p className="mb-3 text-xs font-semibold uppercase tracking-wider text-primary">Pays et ville</p>
           <h2 id="city-dialog-title" className="pr-8 text-xl font-semibold text-text-primary">Votre localisation</h2>
-          <p id="city-dialog-description" className="mt-2 text-sm leading-relaxed text-text-secondary">Choisissez votre pays et votre ville pour voir les abonnements disponibles près de vous.</p>
+          <p id="city-dialog-description" className="mt-2 text-sm leading-relaxed text-text-secondary">Choisissez votre pays et votre ville pour profiter d’une meilleure expérience.</p>
         </header>
 
         <div className="overflow-y-auto border-y border-border px-6 py-5">

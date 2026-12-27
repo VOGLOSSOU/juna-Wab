@@ -269,7 +269,7 @@ export default function HomeClient() {
             <div className="text-text-light"><svg width="56" height="56" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.5"><path d="M21 10c0 7-9 13-9 13s-9-6-9-13a9 9 0 0118 0z"/><circle cx="12" cy="10" r="3"/></svg></div>
             <h2 className="text-headline-medium font-semibold text-text-primary">{"Où êtes-vous ?"}</h2>
             <p className="text-text-secondary text-body-medium max-w-sm">
-              {"Choisissez votre ville pour découvrir les abonnements repas disponibles près de chez vous."}
+              {"Choisissez votre ville pour profiter d’une meilleure expérience."}
             </p>
           </div>
         )}

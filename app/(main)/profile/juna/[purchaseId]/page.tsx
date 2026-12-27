@@ -7,6 +7,7 @@ import Image from 'next/image'
 import { useAuthGuard } from '@/lib/hooks/use-auth-guard'
 import { getJunaPurchase } from '@/lib/api/juna'
 import { formatDate, getInitials } from '@/lib/utils'
+import { isNotFoundError } from '@/lib/utils/api-error'
 import type { JunaPurchase } from '@/types'
 
 function Skeleton() {
@@ -27,18 +28,36 @@ export default function JunaPurchaseDetailPage() {
   const [purchase, setPurchase] = useState<JunaPurchase | null>(null)
   const [loading, setLoading] = useState(true)
   const [notFound, setNotFound] = useState(false)
+  const [loadError, setLoadError] = useState(false)
 
-  useEffect(() => {
-    if (!hydrated || !isAuthenticated) return
+  function load() {
+    setLoading(true)
+    setNotFound(false)
+    setLoadError(false)
     let current = true
     getJunaPurchase(purchaseId)
       .then(data => { if (current) setPurchase(data) })
-      .catch(() => { if (current) setNotFound(true) })
+      .catch(err => { if (current) { if (isNotFoundError(err)) setNotFound(true); else setLoadError(true) } })
       .finally(() => { if (current) setLoading(false) })
     return () => { current = false }
+  }
+
+  useEffect(() => {
+    if (!hydrated || !isAuthenticated) return
+    return load()
+    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [purchaseId, hydrated, isAuthenticated])
 
   if (!hydrated || !isAuthenticated || loading) return <Skeleton />
+
+  if (loadError) {
+    return (
+      <div className="max-w-md mx-auto px-6 py-20 text-center flex flex-col items-center gap-4">
+        <p className="text-text-secondary">Impossible de charger ce pass. Vérifiez votre connexion.</p>
+        <button onClick={load} className="text-primary text-sm font-medium hover:underline">Réessayer</button>
+      </div>
+    )
+  }
 
   if (notFound || !purchase) {
     return (
@@ -92,7 +111,7 @@ export default function JunaPurchaseDetailPage() {
       {!canOrder && (
         <div className="bg-primary-surface rounded-xl px-4 py-3 text-sm text-text-primary">
           {expired
-            ? 'Ce pass a expiré — vous ne pouvez plus commander avec. Achetez un nouveau pass pour continuer à profiter du Juna.'
+            ? 'Ce pass a expiré : vous ne pouvez plus commander avec. Achetez un nouveau pass pour continuer à profiter du Juna.'
             : 'Vous avez utilisé tous les plats de ce pass. Achetez un nouveau pass pour continuer à commander.'}
           <Link href="/juna" className="block mt-2 text-primary font-medium hover:underline">Voir les pass disponibles →</Link>
         </div>

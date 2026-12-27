@@ -6,6 +6,14 @@ export function getApiErrorCode(err: unknown): string | undefined {
   return (err as ApiErr)?.response?.data?.error?.code ?? (err as ApiErr)?.response?.data?.code
 }
 
+// Un vrai 404 veut dire "ressource inexistante" ; toute autre erreur (réseau,
+// timeout, 5xx) ne doit jamais être affichée comme telle - l'utilisateur ne
+// peut rien faire d'une fausse absence alors qu'un "Réessayer" résoudrait
+// souvent une simple panne passagère.
+export function isNotFoundError(err: unknown): boolean {
+  return (err as ApiErr)?.response?.status === 404
+}
+
 export function showApiError(err: unknown, fallback = 'Une erreur est survenue. Réessayez.') {
   const message = (err as ApiErr)?.response?.data?.message
   if (!message) {

@@ -7,10 +7,14 @@ import toast from 'react-hot-toast'
 import { useAuthGuard } from '@/lib/hooks/use-auth-guard'
 import { getJunaOrder, confirmJunaOrderReceived } from '@/lib/api/juna'
 import { cancelOrder } from '@/lib/api/orders'
+import { createTicket, getMyTickets, type SupportTicket, type TicketCategory } from '@/lib/api/tickets'
 import { Button } from '@/components/ui/button'
-import { formatPrice, formatDate, JUNA_ORDER_STATUS_LABELS, ORDER_STATUS_COLORS } from '@/lib/utils'
-import { showApiError } from '@/lib/utils/api-error'
+import { formatPrice, formatDate, JUNA_ORDER_STATUS_LABELS, ORDER_STATUS_COLORS, TICKET_CATEGORY_LABELS, TICKET_STATUS_LABELS } from '@/lib/utils'
+import { getApiErrorMessage, isNotFoundError, showApiError } from '@/lib/utils/api-error'
 import type { JunaOrder } from '@/types'
+
+const ACTIVE_TICKET_STATUSES = new Set(['OPEN', 'IN_PROGRESS', 'ESCALATED'])
+const CATEGORY_OPTIONS: TicketCategory[] = ['DELIVERY', 'QUALITY', 'PAYMENT', 'OTHER']
 
 function Skeleton() {
   return (
@@ -28,23 +32,49 @@ export default function JunaOrderDetailPage() {
   const { isAuthenticated, hydrated } = useAuthGuard()
 
   const [order, setOrder] = useState<JunaOrder | null>(null)
+  const [ticket, setTicket] = useState<SupportTicket | null>(null)
   const [loading, setLoading] = useState(true)
+  const [refreshing, setRefreshing] = useState(false)
   const [notFound, setNotFound] = useState(false)
+  const [loadError, setLoadError] = useState(false)
   const [busy, setBusy] = useState<'confirm' | 'cancel' | null>(null)
   const action = useRef<string | null>(null)
 
-  function load() {
-    return getJunaOrder(id)
-      .then(data => setOrder(data))
-      .catch(() => setNotFound(true))
+  const [showTicketForm, setShowTicketForm] = useState(false)
+  const [ticketCategory, setTicketCategory] = useState<TicketCategory>('DELIVERY')
+  const [ticketSubject, setTicketSubject] = useState('')
+  const [ticketDescription, setTicketDescription] = useState('')
+  const [ticketSubmitting, setTicketSubmitting] = useState(false)
+  const [ticketError, setTicketError] = useState<string | null>(null)
+
+  function load(opts: { silent?: boolean } = {}) {
+    if (!opts.silent) { setLoading(true); setNotFound(false); setLoadError(false) }
+    else setRefreshing(true)
+    return Promise.all([
+      getJunaOrder(id),
+      getMyTickets({ orderId: id }).catch(() => ({ items: [] as SupportTicket[], total: 0 })),
+    ]).then(([orderData, ticketsData]) => {
+      setOrder(orderData)
+      const active = ticketsData.items.find(t => ACTIVE_TICKET_STATUSES.has(t.status)) ?? ticketsData.items[0] ?? null
+      setTicket(active)
+    }).catch(err => { if (isNotFoundError(err)) setNotFound(true); else setLoadError(true) })
+      .finally(() => { setLoading(false); setRefreshing(false) })
   }
 
   useEffect(() => {
     if (!hydrated || !isAuthenticated) return
-    let current = true
-    setLoading(true)
-    load().finally(() => { if (current) setLoading(false) })
-    return () => { current = false }
+    load()
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [id, hydrated, isAuthenticated])
+
+  // Une acceptation ou un changement de statut côté restaurant n'arrive
+  // jamais tout seul à l'écran : on réactualise au retour sur l'onglet.
+  useEffect(() => {
+    function onVisible() {
+      if (document.visibilityState === 'visible' && hydrated && isAuthenticated) load({ silent: true })
+    }
+    document.addEventListener('visibilitychange', onVisible)
+    return () => document.removeEventListener('visibilitychange', onVisible)
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [id, hydrated, isAuthenticated])
 
@@ -80,7 +110,39 @@ export default function JunaOrderDetailPage() {
     }
   }
 
+  async function handleCreateTicket() {
+    if (ticketSubmitting) return
+    if (ticketSubject.trim().length < 3) { setTicketError('Décrivez brièvement le problème (3 caractères minimum).'); return }
+    if (ticketDescription.trim().length < 3) { setTicketError('Ajoutez quelques détails sur ce qui s\'est passé.'); return }
+    setTicketSubmitting(true)
+    setTicketError(null)
+    try {
+      const created = await createTicket({
+        orderId: id,
+        category: ticketCategory,
+        subject: ticketSubject.trim(),
+        description: ticketDescription.trim(),
+      })
+      setTicket(created)
+      setShowTicketForm(false)
+      toast.success('Réclamation envoyée. Notre support va vérifier votre commande.')
+    } catch (err) {
+      setTicketError(getApiErrorMessage(err, 'Impossible d\'envoyer la réclamation. Réessayez.'))
+    } finally {
+      setTicketSubmitting(false)
+    }
+  }
+
   if (!hydrated || !isAuthenticated || loading) return <Skeleton />
+
+  if (loadError) {
+    return (
+      <div className="max-w-md mx-auto px-6 py-20 text-center flex flex-col items-center gap-4">
+        <p className="text-text-secondary">Impossible de charger cette commande. Vérifiez votre connexion.</p>
+        <button onClick={() => load()} className="text-primary text-sm font-medium hover:underline">Réessayer</button>
+      </div>
+    )
+  }
 
   if (notFound || !order) {
     return (
@@ -98,6 +160,8 @@ export default function JunaOrderDetailPage() {
   const autoConfirmHint = order.status === 'ACCEPTED' && order.autoConfirmAt && !order.junaAutoConfirmBlockedAt
     ? new Date(order.autoConfirmAt).getTime() > Date.now()
     : false
+  const hasActiveTicket = !!ticket && ACTIVE_TICKET_STATUSES.has(ticket.status)
+  const canReportIssue = order.status !== 'CANCELLED' && !hasActiveTicket
 
   return (
     <div className="max-w-lg mx-auto px-4 py-8 sm:px-6 sm:py-10 flex flex-col gap-6">
@@ -106,7 +170,18 @@ export default function JunaOrderDetailPage() {
         <button onClick={() => router.push('/profile/juna')} className="w-8 h-8 flex items-center justify-center rounded-lg hover:bg-surface-grey transition-colors text-text-secondary">
           <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2"><polyline points="15 18 9 12 15 6" /></svg>
         </button>
-        <h1 className="text-2xl font-semibold">Commande {order.orderNumber}</h1>
+        <h1 className="text-2xl font-semibold flex-1">Commande {order.orderNumber}</h1>
+        <button
+          onClick={() => load({ silent: true })}
+          disabled={refreshing}
+          title="Actualiser"
+          className="w-8 h-8 flex items-center justify-center rounded-lg hover:bg-surface-grey transition-colors text-text-secondary disabled:opacity-50"
+        >
+          <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" className={refreshing ? 'animate-spin' : ''}>
+            <polyline points="23 4 23 10 17 10" /><polyline points="1 20 1 14 7 14" />
+            <path d="M3.51 9a9 9 0 0114.85-3.36L23 10M1 14l4.64 4.36A9 9 0 0020.49 15" />
+          </svg>
+        </button>
       </div>
 
       <div className="flex items-center justify-between bg-white rounded-xl border border-border p-4">
@@ -121,7 +196,7 @@ export default function JunaOrderDetailPage() {
 
       {order.status === 'PENDING' && (
         <div className="bg-primary-surface rounded-xl px-4 py-3 text-sm text-text-primary">
-          En attente de l&apos;acceptation du restaurant. Vous pouvez encore annuler cette commande sans frais — votre plat sera recrédité sur votre pass.
+          En attente de l&apos;acceptation du restaurant. Vous pouvez encore annuler cette commande sans frais : votre plat sera recrédité sur votre pass.
         </div>
       )}
       {order.status === 'ACCEPTED' && (
@@ -195,6 +270,68 @@ export default function JunaOrderDetailPage() {
             ))}
           </ul>
         </div>
+      )}
+
+      {/* Réclamation */}
+      {ticket ? (
+        <div className="bg-white rounded-xl border border-border p-5 flex flex-col gap-2">
+          <div className="flex items-center justify-between">
+            <p className="text-xs font-semibold text-text-light uppercase tracking-widest">Réclamation</p>
+            <span className="text-xs font-medium px-2.5 py-0.5 rounded-full bg-surface-grey text-text-secondary">
+              {TICKET_STATUS_LABELS[ticket.status]}
+            </span>
+          </div>
+          <p className="text-sm font-medium text-text-primary">{ticket.subject}</p>
+          <p className="text-sm text-text-secondary">{ticket.description}</p>
+          {ticket.resolutionNote && (
+            <p className="text-sm text-primary mt-1">Réponse du support : {ticket.resolutionNote}</p>
+          )}
+        </div>
+      ) : showTicketForm ? (
+        <div className="bg-white rounded-xl border border-border p-5 flex flex-col gap-3">
+          <p className="text-sm font-semibold">Signaler un problème</p>
+          <div className="flex flex-col gap-1">
+            <label className="text-xs text-text-secondary">Type de problème</label>
+            <select
+              value={ticketCategory}
+              onChange={e => setTicketCategory(e.target.value as TicketCategory)}
+              className="px-3 py-2 rounded-lg border border-border text-sm focus:outline-none focus:ring-2 focus:ring-primary"
+            >
+              {CATEGORY_OPTIONS.map(cat => (
+                <option key={cat} value={cat}>{TICKET_CATEGORY_LABELS[cat]}</option>
+              ))}
+            </select>
+          </div>
+          <div className="flex flex-col gap-1">
+            <label className="text-xs text-text-secondary">Résumé</label>
+            <input
+              type="text"
+              value={ticketSubject}
+              onChange={e => setTicketSubject(e.target.value)}
+              maxLength={150}
+              placeholder="Ex : plat jamais livré"
+              className="px-3 py-2 rounded-lg border border-border text-sm focus:outline-none focus:ring-2 focus:ring-primary"
+            />
+          </div>
+          <div className="flex flex-col gap-1">
+            <label className="text-xs text-text-secondary">Détails</label>
+            <textarea
+              value={ticketDescription}
+              onChange={e => setTicketDescription(e.target.value)}
+              rows={4}
+              maxLength={4000}
+              placeholder="Décrivez ce qui s'est passé..."
+              className="w-full px-3 py-2 rounded-lg border border-border text-sm focus:outline-none focus:ring-2 focus:ring-primary resize-none"
+            />
+          </div>
+          {ticketError && <p role="alert" className="text-sm text-error">{ticketError}</p>}
+          <div className="flex gap-2">
+            <Button loading={ticketSubmitting} onClick={handleCreateTicket} className="flex-1">Envoyer la réclamation</Button>
+            <Button variant="ghost" disabled={ticketSubmitting} onClick={() => setShowTicketForm(false)}>Annuler</Button>
+          </div>
+        </div>
+      ) : canReportIssue && (
+        <Button variant="outline" onClick={() => setShowTicketForm(true)}>Signaler un problème</Button>
       )}
 
       {(canCancel || canConfirmReceived) && (

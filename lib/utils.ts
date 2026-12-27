@@ -146,6 +146,23 @@ export const ORDER_STATUS_COLORS: Record<OrderStatus, string> = {
   CANCELLED:  '#D32F2F',
 }
 
+export const TICKET_CATEGORY_LABELS: Record<import('@/lib/api/tickets').TicketCategory, string> = {
+  PAYMENT:   'Paiement',
+  DELIVERY:  'Livraison',
+  QUALITY:   'Qualité du repas',
+  TECHNICAL: 'Problème technique',
+  ACCOUNT:   'Compte',
+  OTHER:     'Autre',
+}
+
+export const TICKET_STATUS_LABELS: Record<import('@/lib/api/tickets').TicketStatus, string> = {
+  OPEN:        'Ouverte',
+  IN_PROGRESS: 'En cours de traitement',
+  RESOLVED:    'Résolue',
+  CLOSED:      'Clôturée',
+  ESCALATED:   'Escaladée',
+}
+
 export const JUNA_ORDER_STATUS_LABELS: Record<OrderStatus, string> = {
   PENDING:    'En attente du restaurant',
   CONFIRMED:  'Confirmée',
