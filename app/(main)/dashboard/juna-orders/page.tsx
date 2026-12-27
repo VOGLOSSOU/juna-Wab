@@ -71,6 +71,12 @@ export default function DashboardJunaOrdersPage() {
     setAcceptingId(id)
     try {
       const updated = await acceptJunaOrder(id)
+      // Invalide toute lecture déjà en vol : sa réponse, si elle arrive après
+      // coup, ne doit jamais écraser le statut qu'on vient d'obtenir. Cette
+      // invalidation empêche aussi son propre "finally" de réarmer
+      // "refreshing" : on le fait ici à sa place.
+      loadGuard.current.next()
+      setRefreshing(false)
       setOrders(list => list.map(o => (o.id === id ? updated : o)))
       toast.success('Commande acceptée.')
     } catch (err) {

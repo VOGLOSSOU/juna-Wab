@@ -14,6 +14,19 @@ export function isNotFoundError(err: unknown): boolean {
   return (err as ApiErr)?.response?.status === 404
 }
 
+// Un refus "définitif" (la tentative n'a jamais abouti) ne peut être reconnu
+// que par un code métier explicitement listé par l'appelant, et jamais sur
+// un statut serveur (5xx) : une panne/majorité réseau peut porter un code
+// sans jamais prouver que la commande n'a pas été créée. Toute erreur
+// ambiguë (5xx, code inconnu, pas de code) doit laisser l'appelant considérer
+// la tentative comme non résolue plutôt que de la rejeter à tort.
+export function isDefinitiveRejection(err: unknown, knownCodes: ReadonlySet<string>): boolean {
+  const status = (err as ApiErr)?.response?.status
+  if (typeof status === 'number' && status >= 500) return false
+  const code = getApiErrorCode(err)
+  return !!code && knownCodes.has(code)
+}
+
 export function showApiError(err: unknown, fallback = 'Une erreur est survenue. Réessayez.') {
   const message = (err as ApiErr)?.response?.data?.message
   if (!message) {

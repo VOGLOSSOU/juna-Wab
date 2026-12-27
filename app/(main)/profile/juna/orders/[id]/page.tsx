@@ -95,6 +95,12 @@ export default function JunaOrderDetailPage() {
     setBusy('confirm')
     try {
       const updated = await confirmJunaOrderReceived(id)
+      // Invalide toute lecture déjà en vol : sa réponse, si elle arrive après
+      // coup, ne doit jamais écraser le statut qu'on vient d'obtenir. Cette
+      // invalidation empêche aussi son propre "finally" de réarmer
+      // "refreshing" : on le fait ici à sa place.
+      loadGuard.current.next()
+      setRefreshing(false)
       setOrder(updated)
       toast.success('Réception confirmée. Bon appétit !')
     } catch (err) {
@@ -111,6 +117,9 @@ export default function JunaOrderDetailPage() {
     setBusy('cancel')
     try {
       await cancelOrder(id)
+      // Invalide toute lecture déjà en vol avant même le rechargement : une
+      // réponse antérieure ne doit jamais écraser l'annulation qui vient de réussir.
+      loadGuard.current.next()
       await load()
       toast.success('Commande annulée. Votre plat a été recrédité.')
     } catch (err) {
@@ -134,6 +143,12 @@ export default function JunaOrderDetailPage() {
         subject: ticketSubject.trim(),
         description: ticketDescription.trim(),
       })
+      // Invalide toute lecture déjà en vol : sa liste de tickets, si elle
+      // arrive après coup, ne doit jamais écraser la réclamation qu'on vient
+      // de créer. Cette invalidation empêche aussi son propre "finally" de
+      // réarmer "refreshing" : on le fait ici à sa place.
+      loadGuard.current.next()
+      setRefreshing(false)
       setTickets(prev => [created, ...prev])
       setShowTicketForm(false)
       toast.success('Réclamation envoyée. Notre support va vérifier votre commande.')

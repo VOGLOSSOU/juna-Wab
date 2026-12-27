@@ -76,6 +76,12 @@ export default function DashboardJunaOrderDetailPage() {
     setBusy('accept')
     try {
       const updated = await acceptJunaOrder(id)
+      // Invalide toute lecture déjà en vol : sa réponse, si elle arrive après
+      // coup, ne doit jamais écraser le statut qu'on vient d'obtenir. Cette
+      // invalidation empêche aussi son propre "finally" de réarmer
+      // "refreshing" : on le fait ici à sa place.
+      loadGuard.current.next()
+      setRefreshing(false)
       setOrder(updated)
       toast.success('Commande acceptée.')
     } catch (err) {
@@ -92,6 +98,12 @@ export default function DashboardJunaOrderDetailPage() {
     setBusy('refuse')
     try {
       const updated = await refuseJunaOrder(id, reason.trim() || undefined)
+      // Invalide toute lecture déjà en vol : sa réponse, si elle arrive après
+      // coup, ne doit jamais écraser le statut qu'on vient d'obtenir. Cette
+      // invalidation empêche aussi son propre "finally" de réarmer
+      // "refreshing" : on le fait ici à sa place.
+      loadGuard.current.next()
+      setRefreshing(false)
       setOrder(updated)
       toast.success('Commande refusée. Le plat a été recrédité au client.')
     } catch (err) {

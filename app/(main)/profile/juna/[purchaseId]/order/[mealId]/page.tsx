@@ -13,7 +13,7 @@ import { readOwnedIntent, writeOwnedIntent, clearOwnedIntent, type OwnedIntent }
 import { Button } from '@/components/ui/button'
 import { Input } from '@/components/ui/input'
 import { formatPrice } from '@/lib/utils'
-import { getApiErrorCode, getApiErrorMessage, isNotFoundError } from '@/lib/utils/api-error'
+import { getApiErrorCode, getApiErrorMessage, isNotFoundError, isDefinitiveRejection } from '@/lib/utils/api-error'
 import type { JunaPurchase, JunaPurchaseItemSnapshot, DeliveryMethod } from '@/types'
 
 interface JunaOrderIntent extends OwnedIntent {
@@ -48,6 +48,27 @@ const FRIENDLY_ERRORS: Record<string, string> = {
   JUNA_PURCHASE_EXPIRED: 'Votre pass a expiré. Achetez un nouveau pass pour continuer.',
   JUNA_DELIVERY_METHOD_UNAVAILABLE: 'Ce restaurant ne propose pas ce mode de réception. Choisissez l\'autre option.',
 }
+
+// Codes métier que le backend ne lève que de façon synchrone, à l'intérieur
+// de la transaction de création : s'ils surviennent, la commande n'a jamais
+// été créée (transaction annulée). Tout le reste (5xx, code inconnu, panne
+// réseau) est ambigu - la commande peut déjà exister.
+// JUNA_ORDER_REQUEST_CONFLICT/UNVERIFIABLE en sont exclus à dessein : le
+// backend les lève précisément quand une commande existe déjà pour ce
+// clientRequestId - l'inverse d'un refus. Les traiter comme ambigus garde
+// l'intention pour une vérification plutôt que de libérer une reprise qui
+// créerait un doublon avec un nouveau clientRequestId.
+const JUNA_ORDER_DEFINITIVE_CODES = new Set([
+  'JUNA_PURCHASE_EXPIRED',
+  'JUNA_INSUFFICIENT_CREDITS',
+  'JUNA_MEAL_NOT_INCLUDED',
+  'MEAL_NOT_FOUND',
+  'JUNA_MEAL_UNAVAILABLE',
+  'JUNA_DELIVERY_METHOD_UNAVAILABLE',
+  'ORDER_NUMBER_CONFLICT',
+  'FORBIDDEN',
+  'JUNA_PURCHASE_NOT_FOUND',
+])
 
 function Skeleton() {
   return (
@@ -121,12 +142,14 @@ export default function JunaOrderCreatePage() {
           router.replace(`/profile/juna/orders/${order.id}`)
         }).catch(err => {
           if (!current) return
-          const code = getApiErrorCode(err)
-          if (code) {
-            // Réponse définitive du backend : cette tentative n'a jamais abouti.
+          if (isDefinitiveRejection(err, JUNA_ORDER_DEFINITIVE_CODES)) {
+            // Refus métier reconnu comme définitif : cette tentative n'a jamais abouti.
             writeOrderIntent(purchaseId, mealId, { clientRequestId: clientRequestId.current, ownerId: accountId, submitted: false })
             return loadModes(found)
           }
+          // Erreur réseau/serveur ambiguë : la commande peut déjà exister.
+          // On garde "submitted" et on propose de revérifier plutôt que de
+          // libérer une reprise qui créerait un doublon.
           setResolveError(getApiErrorMessage(err, 'Impossible de vérifier votre commande précédente. Réessayez.'))
         })
       }
@@ -192,9 +215,9 @@ export default function JunaOrderCreatePage() {
       setError((code && FRIENDLY_ERRORS[code]) || getApiErrorMessage(err, 'Impossible de passer cette commande. Réessayez.'))
       submitting.current = false
       setBusy(false)
-      if (code) {
-        // Échec définitif : la tentative n'a jamais abouti, un nouvel essai
-        // normal est possible.
+      if (isDefinitiveRejection(err, JUNA_ORDER_DEFINITIVE_CODES)) {
+        // Refus métier reconnu comme définitif : la tentative n'a jamais
+        // abouti, un nouvel essai normal est possible.
         writeOrderIntent(purchaseId, mealId, {
           clientRequestId: clientRequestId.current,
           ownerId: accountId,
@@ -204,9 +227,9 @@ export default function JunaOrderCreatePage() {
           deliveryCity: deliveryMethod === 'DELIVERY' ? (city.trim() || undefined) : undefined,
         })
       }
-      // Sinon (panne réseau/réponse ambiguë), l'intention reste "submitted" :
-      // un rechargement ou un nouveau clic résoudra l'issue réelle avant
-      // tout nouvel achat.
+      // Sinon (panne réseau/serveur, erreur ambiguë), l'intention reste
+      // "submitted" : un rechargement ou un nouveau clic résoudra l'issue
+      // réelle avant tout nouvel achat.
     }
   }
 
