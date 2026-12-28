@@ -3,8 +3,10 @@
 import Link from 'next/link'
 import Image from 'next/image'
 import { usePathname } from 'next/navigation'
-import { useCallback, useEffect, useState } from 'react'
+import { useCallback, useEffect, useRef, useState } from 'react'
 import { useAuthStore } from '@/lib/store/auth'
+import { HeaderSearchForm } from '@/components/layout/header-search-form'
+import { useHomeSearchStore } from '@/lib/store/home-search'
 import { useCityStore } from '@/lib/store/city'
 import { GeoModal } from '@/components/modals/geo-modal'
 import { Button } from '@/components/ui/button'
@@ -16,6 +18,15 @@ export function Navbar() {
   const { user, isAuthenticated, logout, updateUser } = useAuthStore()
   const { selectedCity, hasChosen } = useCityStore()
   const [mobileMenuOpen, setMobileMenuOpen] = useState(false)
+  const [searchOpen, setSearchOpen] = useState(false)
+  const searchTrigger = useRef<HTMLButtonElement>(null)
+  const searchQuery = useHomeSearchStore(state => state.query)
+  const closeSearch = useCallback(() => {
+    setSearchOpen(false)
+    requestAnimationFrame(() => searchTrigger.current?.focus())
+  }, [])
+
+  useEffect(() => { setSearchOpen(false) }, [pathname])
 
   const [cityModalOpen, setCityModalOpen] = useState(false)
   const [hydrated, setHydrated] = useState(false)
@@ -64,7 +75,7 @@ export function Navbar() {
   return (
     <>
     <nav className="fixed top-0 left-0 right-0 z-50 h-16 bg-white shadow-sm border-b border-border">
-      <div className="max-w-content mx-auto h-full px-6 flex items-center justify-between gap-6">
+      <div className={cn('max-w-content mx-auto h-full px-4 sm:px-6 flex items-center justify-between gap-3 sm:gap-6', searchOpen && 'hidden')}>
 
         {/* Logo */}
         <Link href="/" className="flex-shrink-0">
@@ -79,13 +90,13 @@ export function Navbar() {
         </Link>
 
         {/* Nav links — desktop */}
-        <div className="hidden xl:flex items-center gap-1">
+        <div className="hidden xl:flex min-w-0 items-center gap-1 overflow-x-auto hide-scrollbar">
           {navLinks.map((link) => (
             <Link
               key={link.href}
               href={link.href}
               className={cn(
-                'px-4 py-2 rounded-lg text-sm font-medium transition-colors',
+                'shrink-0 px-4 py-2 rounded-lg text-sm font-medium transition-colors',
                 pathname === link.href
                   ? 'text-primary bg-primary-surface'
                   : 'text-text-secondary hover:text-text-primary hover:bg-surface-grey'
@@ -97,7 +108,14 @@ export function Navbar() {
         </div>
 
         {/* Right side */}
-        <div className="flex items-center gap-3">
+        <div className="flex items-center gap-1.5 sm:gap-3 xl:shrink-0">
+          <button ref={searchTrigger} type="button" aria-label="Ouvrir la recherche"
+            aria-expanded={searchOpen} aria-controls="header-search-form"
+            onClick={() => { setMobileMenuOpen(false); setSearchOpen(true) }}
+            className="relative flex h-10 w-10 shrink-0 items-center justify-center rounded-xl text-primary hover:bg-primary-surface focus-visible:outline focus-visible:outline-2 focus-visible:outline-primary">
+            <svg aria-hidden="true" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2"><circle cx="11" cy="11" r="7" /><path d="m16 16 5 5" strokeLinecap="round" /></svg>
+            {pathname === '/' && searchQuery.trim() && <span aria-hidden="true" className="absolute right-1.5 top-1.5 h-2 w-2 rounded-full bg-accent" />}
+          </button>
           {/* City selector — available to everyone, on every screen */}
           <button
             type="button"
@@ -158,6 +176,8 @@ export function Navbar() {
           </button>
         </div>
       </div>
+
+      {searchOpen && <HeaderSearchForm pathname={pathname} onClose={closeSearch} />}
 
       {/* Mobile menu */}
       {mobileMenuOpen && (

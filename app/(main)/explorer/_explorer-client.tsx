@@ -36,6 +36,8 @@ export default function ExplorerClient() {
   const [total, setTotal] = useState(0)
 
   const [search, setSearch] = useState(searchParams.get('search') ?? '')
+  const searchFromUrl = searchParams.get('search') ?? ''
+  useEffect(() => { setSearch(searchFromUrl) }, [searchFromUrl])
   const [sort, setSort] = useState<SortOption>((searchParams.get('sort') as SortOption) ?? 'popular')
   const [category, setCategory] = useState<SubscriptionCategory | ''>('')
   const [type, setType] = useState<SubscriptionType | ''>('')

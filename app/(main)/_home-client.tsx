@@ -2,6 +2,7 @@
 
 import { useEffect, useRef, useState } from 'react'
 import Link from 'next/link'
+import { useHomeSearchStore } from '@/lib/store/home-search'
 import { Hero } from '@/components/layout/hero'
 import { SubscriptionCard } from '@/components/cards/subscription-card'
 import { AudienceSection } from '@/components/sections/audience'
@@ -58,7 +59,9 @@ export default function HomeClient() {
   const [junaOffers, setJunaOffers] = useState<JunaOffer[]>([])
   const [junaLoading, setJunaLoading] = useState(true)
 
-  const [search, setSearch] = useState('')
+  const search = useHomeSearchStore(state => state.query)
+  const setSearch = useHomeSearchStore(state => state.setQuery)
+  useEffect(() => () => { setSearch('') }, [setSearch])
   const [searchResults, setSearchResults] = useState<Subscription[]>([])
   const [searchLoading, setSearchLoading] = useState(false)
   const searchTimeout = useRef<ReturnType<typeof setTimeout> | null>(null)
@@ -110,7 +113,7 @@ export default function HomeClient() {
   return (
     <>
 
-      <Hero searchValue={search} onSearchChange={setSearch} />
+      <Hero />
 
       <div className="max-w-content mx-auto px-6 py-10 flex flex-col gap-12">
 
