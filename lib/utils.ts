@@ -2,7 +2,7 @@ import { clsx, type ClassValue } from 'clsx'
 import { twMerge } from 'tailwind-merge'
 import { formatDistanceToNow, format } from 'date-fns'
 import { fr } from 'date-fns/locale'
-import type { SubscriptionType, SubscriptionDuration, SubscriptionCategory, OrderStatus, ProposalStatus, MealType, Meal, Order } from '@/types'
+import type { SubscriptionType, SubscriptionDuration, SubscriptionCategory, OrderStatus, ProposalStatus, MealType, MealCategory, Meal, Order, BonPlanOrderStatus, BonPlanPayoutStatus } from '@/types'
 
 export function cn(...inputs: ClassValue[]) {
   return twMerge(clsx(inputs))
@@ -23,6 +23,16 @@ export const MEAL_TYPE_LABELS: Record<MealType, string> = {
   LUNCH: 'Déjeuner',
   DINNER: 'Dîner',
   SNACK: 'Collation',
+  ANYTIME: 'À tout moment',
+}
+
+// Indépendante de MealType (le moment du repas) - un plat non classé
+// n'apparaît simplement dans aucun Bon plan.
+export const MEAL_CATEGORY_LABELS: Record<MealCategory, string> = {
+  STARTER: 'Entrée',
+  MAIN_COURSE: 'Plat principal',
+  DESSERT: 'Dessert',
+  DRINK: 'Boisson',
 }
 
 export function mealDisplayPrice(meal: Meal): string | null {
@@ -182,6 +192,43 @@ export const JUNA_PROVIDER_ORDER_STATUS_LABELS: Record<OrderStatus, string> = {
   ACCEPTED:   'Acceptée, en préparation',
   COMPLETED:  'Reçue par le client',
   CANCELLED:  'Annulée',
+}
+
+export const BON_PLAN_ORDER_STATUS_LABELS: Record<BonPlanOrderStatus, string> = {
+  PAID:           'Payée, en attente du restaurant',
+  ACCEPTED:       'Acceptée, en préparation',
+  REFUSED:        'Refusée',
+  COMPLETED:      'Reçue',
+  REFUND_PENDING: 'Remboursement en cours',
+  REFUNDED:       'Remboursée',
+}
+
+// Formulation côté restaurant : une commande "payée" attend une action du
+// resto (accepter/refuser), jamais du client - vocabulaire distinct de
+// BON_PLAN_ORDER_STATUS_LABELS qui s'adresse au client.
+export const BON_PLAN_PROVIDER_ORDER_STATUS_LABELS: Record<BonPlanOrderStatus, string> = {
+  PAID:           'Nouvelle commande',
+  ACCEPTED:       'Acceptée, en préparation',
+  REFUSED:        'Refusée',
+  COMPLETED:      'Reçue par le client',
+  REFUND_PENDING: 'Remboursement en cours',
+  REFUNDED:       'Remboursée',
+}
+
+export const BON_PLAN_ORDER_STATUS_COLORS: Record<BonPlanOrderStatus, string> = {
+  PAID:           '#1565C0',
+  ACCEPTED:       '#F57C00',
+  REFUSED:        '#D32F2F',
+  COMPLETED:      '#1A5C2A',
+  REFUND_PENDING: '#9E7D0A',
+  REFUNDED:       '#9E9E9E',
+}
+
+export const BON_PLAN_PAYOUT_LOT_LABELS: Record<BonPlanPayoutStatus, string> = {
+  PENDING:    'En attente',
+  PROCESSING: 'En cours',
+  SUCCESS:    'Versé',
+  FAILED:     'À vérifier',
 }
 
 export const PROPOSAL_STATUS_LABELS: Record<ProposalStatus, string> = {

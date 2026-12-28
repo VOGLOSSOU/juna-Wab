@@ -18,8 +18,17 @@ export function readOwnedIntent<T extends OwnedIntent>(key: string, accountId: s
 }
 
 export function writeOwnedIntent<T extends OwnedIntent>(key: string, intent: T): void {
-  if (typeof window === 'undefined') return
-  try { window.sessionStorage.setItem(key, JSON.stringify(intent)) } catch { /* ignore */ }
+  tryWriteOwnedIntent(key, intent)
+}
+
+// Les paiements doivent confirmer la persistance avant tout appel réseau.
+export function tryWriteOwnedIntent<T extends OwnedIntent>(key: string, intent: T): boolean {
+  if (typeof window === 'undefined') return false
+  try {
+    const encoded = JSON.stringify(intent)
+    window.sessionStorage.setItem(key, encoded)
+    return window.sessionStorage.getItem(key) === encoded
+  } catch { return false }
 }
 
 export function clearOwnedIntent(key: string): void {

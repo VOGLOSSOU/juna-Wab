@@ -29,6 +29,7 @@ export function Footer() {
             <Link href="/" className="text-sm text-text-secondary hover:text-primary transition-colors">Accueil</Link>
             <Link href="/juna" className="text-sm text-text-secondary hover:text-primary transition-colors">Le Juna</Link>
             <a href="https://discover.junaeats.com" target="_blank" rel="noopener noreferrer" className="text-sm text-text-secondary hover:text-primary transition-colors">Comment marche le Juna</a>
+            <Link href="/bons-plans" className="text-sm text-text-secondary hover:text-primary transition-colors">Les Bons plans</Link>
             <Link href="/explorer" className="text-sm text-text-secondary hover:text-primary transition-colors">Abonnements repas</Link>
           </div>
 

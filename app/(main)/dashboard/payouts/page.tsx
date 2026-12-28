@@ -6,9 +6,10 @@ import { useAuthGuard } from '@/lib/hooks/use-auth-guard'
 import { useAuthStore } from '@/lib/store/auth'
 import { getProviderPayouts } from '@/lib/api/providers'
 import { getMyJunaPayoutLots, type JunaPayoutLot } from '@/lib/api/juna'
+import { getMyBonPlanPayoutLots } from '@/lib/api/bon-plan'
 import { formatPrice, formatDate } from '@/lib/utils'
 import { Badge } from '@/components/ui/badge'
-import type { ProviderPayoutItem, ProviderPayoutStatus } from '@/types'
+import type { ProviderPayoutItem, ProviderPayoutStatus, BonPlanPayoutLot } from '@/types'
 
 const STATUS_BADGE: Record<ProviderPayoutStatus, { variant: 'success' | 'info' | 'warning' | 'grey'; label: string }> = {
   SUCCESS: { variant: 'success', label: 'Versé' },
@@ -24,7 +25,14 @@ const JUNA_LOT_BADGE: Record<JunaPayoutLot['status'], { variant: 'success' | 'in
   FAILED:     { variant: 'warning', label: 'À vérifier' },
 }
 
-type Tab = 'SUBSCRIPTION' | 'JUNA'
+const BON_PLAN_LOT_BADGE: Record<BonPlanPayoutLot['status'], { variant: 'success' | 'info' | 'warning' | 'grey'; label: string }> = {
+  PENDING:    { variant: 'grey', label: 'En attente' },
+  PROCESSING: { variant: 'info', label: 'En cours' },
+  SUCCESS:    { variant: 'success', label: 'Versé' },
+  FAILED:     { variant: 'warning', label: 'À vérifier' },
+}
+
+type Tab = 'SUBSCRIPTION' | 'JUNA' | 'BON_PLAN'
 
 function Skeleton() {
   return (
@@ -60,6 +68,14 @@ export default function ProviderPayoutsPage() {
   const [junaPage, setJunaPage] = useState(1)
   const [junaTotalPages, setJunaTotalPages] = useState(1)
   const [junaLoadingMore, setJunaLoadingMore] = useState(false)
+
+  const [bonPlanLots, setBonPlanLots] = useState<BonPlanPayoutLot[]>([])
+  const [bonPlanLoading, setBonPlanLoading] = useState(false)
+  const [bonPlanLoaded, setBonPlanLoaded] = useState(false)
+  const [bonPlanError, setBonPlanError] = useState(false)
+  const [bonPlanPage, setBonPlanPage] = useState(1)
+  const [bonPlanTotalPages, setBonPlanTotalPages] = useState(1)
+  const [bonPlanLoadingMore, setBonPlanLoadingMore] = useState(false)
 
   // Fonction unique utilisée par le chargement initial, l'actualisation
   // manuelle et le retour sur l'onglet. `setBusy` permet de distinguer le
@@ -125,6 +141,7 @@ export default function ProviderPayoutsPage() {
 
   useEffect(() => {
     if (tab === 'JUNA' && !junaLoaded && !junaLoading) loadJuna()
+    if (tab === 'BON_PLAN' && !bonPlanLoaded && !bonPlanLoading) loadBonPlan()
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [tab])
 
@@ -138,6 +155,33 @@ export default function ProviderPayoutsPage() {
       console.error(err)
     } finally {
       setJunaLoadingMore(false)
+    }
+  }
+
+  function loadBonPlan() {
+    setBonPlanLoading(true)
+    setBonPlanError(false)
+    getMyBonPlanPayoutLots(1)
+      .then((res) => {
+        setBonPlanLots(res.items)
+        setBonPlanTotalPages(res.totalPages)
+        setBonPlanPage(1)
+        setBonPlanLoaded(true)
+      })
+      .catch(() => setBonPlanError(true))
+      .finally(() => setBonPlanLoading(false))
+  }
+
+  async function loadMoreBonPlan() {
+    setBonPlanLoadingMore(true)
+    try {
+      const res = await getMyBonPlanPayoutLots(bonPlanPage + 1)
+      setBonPlanLots((prev) => [...prev, ...res.items])
+      setBonPlanPage((p) => p + 1)
+    } catch (err) {
+      console.error(err)
+    } finally {
+      setBonPlanLoadingMore(false)
     }
   }
 
@@ -196,6 +240,9 @@ export default function ProviderPayoutsPage() {
         </button>
         <button onClick={() => setTab('JUNA')} className={`px-4 h-9 rounded-lg text-sm font-medium transition-colors ${tab === 'JUNA' ? 'bg-white text-primary shadow-sm' : 'text-text-secondary'}`}>
           Le Juna
+        </button>
+        <button onClick={() => setTab('BON_PLAN')} className={`px-4 h-9 rounded-lg text-sm font-medium transition-colors ${tab === 'BON_PLAN' ? 'bg-white text-primary shadow-sm' : 'text-text-secondary'}`}>
+          Bons plans
         </button>
       </div>
 
@@ -347,6 +394,73 @@ export default function ProviderPayoutsPage() {
                 className="self-center mt-2 text-sm font-medium text-primary hover:underline disabled:opacity-50"
               >
                 {junaLoadingMore ? 'Chargement...' : 'Charger plus'}
+              </button>
+            )}
+          </div>
+        )
+      )}
+
+      {tab === 'BON_PLAN' && (
+        bonPlanLoading ? (
+          <div className="flex flex-col gap-3">
+            {[...Array(3)].map((_, i) => <div key={i} className="h-24 bg-white rounded-xl border border-border animate-pulse" />)}
+          </div>
+        ) : bonPlanError ? (
+          <div className="bg-white rounded-xl border border-border p-16 flex flex-col items-center gap-3 text-center">
+            <svg width="40" height="40" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.5" className="text-text-light">
+              <circle cx="12" cy="12" r="10" /><line x1="12" y1="8" x2="12" y2="12" /><line x1="12" y1="16" x2="12.01" y2="16" />
+            </svg>
+            <p className="font-medium text-text-primary">Impossible de charger vos versements Bons plans</p>
+            <p className="text-sm text-text-secondary">Vérifiez votre connexion et réessayez.</p>
+            <button onClick={loadBonPlan} className="mt-2 text-sm font-medium text-primary hover:underline">Réessayer</button>
+          </div>
+        ) : bonPlanLots.length === 0 ? (
+          <div className="bg-white rounded-xl border border-border p-16 flex flex-col items-center gap-3 text-center">
+            <svg width="40" height="40" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.5" className="text-text-light">
+              <line x1="12" y1="1" x2="12" y2="23" /><path d="M17 5H9.5a3.5 3.5 0 000 7h5a3.5 3.5 0 010 7H6" />
+            </svg>
+            <p className="font-medium text-text-primary">Aucun versement Bons plans pour le moment</p>
+            <p className="text-sm text-text-secondary max-w-sm">
+              Un lot est constitué et déclenché par notre équipe à partir de vos commandes Bons plans reçues et non réclamées. Il apparaîtra ici une fois constitué.
+            </p>
+          </div>
+        ) : (
+          <div className="flex flex-col gap-3">
+            {bonPlanLots.map((lot) => {
+              const badge = BON_PLAN_LOT_BADGE[lot.status]
+              const count = lot.payoutOrders.length
+              return (
+                <Link key={lot.id} href={`/dashboard/payouts/bon-plans/${lot.id}`} className="bg-white rounded-xl border border-border p-5 flex flex-col gap-3 hover:shadow-sm transition-shadow">
+                  <div className="flex items-start justify-between gap-4">
+                    <div>
+                      <div className="flex items-center gap-2">
+                        <p className="font-semibold text-text-primary">Lot de {count} commande{count !== 1 ? 's' : ''}</p>
+                        <Badge variant={badge.variant} className="text-xs">{badge.label}</Badge>
+                      </div>
+                      <p className="text-sm text-text-secondary mt-0.5">Constitué le {formatDate(lot.createdAt)}</p>
+                    </div>
+                    <div className="text-right flex-shrink-0">
+                      <p className="text-xs text-text-secondary">Montant</p>
+                      <p className="font-bold text-text-primary">{formatPrice(lot.amount)}</p>
+                    </div>
+                  </div>
+                  {lot.paidAt && (
+                    <>
+                      <div className="h-px bg-border" />
+                      <p className="text-xs text-text-secondary">Versé le {formatDate(lot.paidAt, true)}</p>
+                    </>
+                  )}
+                </Link>
+              )
+            })}
+
+            {bonPlanPage < bonPlanTotalPages && (
+              <button
+                onClick={loadMoreBonPlan}
+                disabled={bonPlanLoadingMore}
+                className="self-center mt-2 text-sm font-medium text-primary hover:underline disabled:opacity-50"
+              >
+                {bonPlanLoadingMore ? 'Chargement...' : 'Charger plus'}
               </button>
             )}
           </div>

@@ -11,19 +11,30 @@ import { Input } from '@/components/ui/input'
 import { formatPrice } from '@/lib/utils'
 import toast from 'react-hot-toast'
 import { showApiError } from '@/lib/utils/api-error'
-import type { Meal, MealType, MealPriceType } from '@/types'
+import type { Meal, MealType, MealPriceType, MealCategory } from '@/types'
 
 const MEAL_TYPE_LABELS: Record<MealType, string> = {
   BREAKFAST: 'Petit-déjeuner',
   LUNCH: 'Déjeuner',
   DINNER: 'Dîner',
   SNACK: 'Collation',
+  ANYTIME: 'À tout moment',
 }
 
 const PRICE_TYPE_LABELS: Record<MealPriceType, string> = {
   FIXED: 'Prix fixe',
   MULTIPLE: 'Variantes (tailles/options)',
   RANGE: 'Fourchette de prix',
+}
+
+// '' = non classé (sentinelle du formulaire, jamais envoyée telle quelle -
+// voir buildPayload). Indépendante du type de repas ci-dessus.
+const MEAL_CATEGORY_FORM_LABELS: Record<MealCategory | '', string> = {
+  '': 'Non classé',
+  STARTER: 'Entrée',
+  MAIN_COURSE: 'Plat principal',
+  DESSERT: 'Dessert',
+  DRINK: 'Boisson',
 }
 
 interface PricingRow { label: string; price: string }
@@ -33,6 +44,7 @@ interface MealFormState {
   name: string
   description: string
   mealType: MealType
+  category: MealCategory | ''
   imageUrl: string
   priceType: MealPriceType
   price: string
@@ -44,7 +56,7 @@ interface MealFormState {
 }
 
 const DEFAULT_FORM: MealFormState = {
-  name: '', description: '', mealType: 'LUNCH', imageUrl: '',
+  name: '', description: '', mealType: 'LUNCH', category: '', imageUrl: '',
   priceType: 'FIXED', price: '', priceMin: '', priceMax: '',
   pricings: [{ label: '', price: '' }, { label: '', price: '' }],
   priceGuideline: '',
@@ -144,7 +156,11 @@ export default function DashboardMealsPage() {
       .map(i => ({ label: i.label.trim(), ...(Number(i.quantity) > 1 ? { quantity: Number(i.quantity) } : {}) }))
     const base = {
       name: form.name, description: form.description,
-      mealType: form.mealType, imageUrl: form.imageUrl,
+      mealType: form.mealType,
+      // Non classé : omettre le champ à la création, envoyer null pour
+      // effacer une catégorie existante. Sinon conserver la valeur choisie.
+      ...(form.category ? { category: form.category } : editingId ? { category: null } : {}),
+      imageUrl: form.imageUrl,
       priceType: form.priceType,
       ...(form.priceGuideline.trim() ? { priceGuideline: form.priceGuideline.trim() } : {}),
       includedItems,
@@ -184,6 +200,7 @@ export default function DashboardMealsPage() {
       name: meal.name,
       description: meal.description ?? '',
       mealType: meal.mealType ?? 'LUNCH',
+      category: meal.category ?? '',
       imageUrl: meal.imageUrl ?? '',
       priceType: meal.priceType ?? 'FIXED',
       price: String(meal.price ?? ''),
@@ -263,6 +280,23 @@ export default function DashboardMealsPage() {
                 ))}
               </select>
             </div>
+          </div>
+
+          {/* Catégorie (Les Bons plans) */}
+          <div className="flex flex-col gap-1">
+            <label className="text-sm font-medium text-text-primary">Catégorie</label>
+            <select
+              value={form.category}
+              onChange={e => setForm(f => ({ ...f, category: e.target.value as MealCategory | '' }))}
+              className="px-3 py-2 rounded-lg border border-border text-sm focus:outline-none focus:ring-2 focus:ring-primary sm:max-w-xs"
+            >
+              {(Object.keys(MEAL_CATEGORY_FORM_LABELS) as (MealCategory | '')[]).map(c => (
+                <option key={c || 'none'} value={c}>{MEAL_CATEGORY_FORM_LABELS[c]}</option>
+              ))}
+            </select>
+            <p className="text-xs text-text-secondary mt-0.5">
+              Seul un plat classé « Plat principal » peut apparaître dans Les Bons plans ; un plat « Non classé » reste vendable ailleurs (abonnements, Le Juna) mais n&apos;y apparaît jamais.
+            </p>
           </div>
 
           {/* Description */}
@@ -437,6 +471,7 @@ export default function DashboardMealsPage() {
                   <div className="min-w-0">
                     <h3 className="font-semibold text-sm truncate">{meal.name}</h3>
                     {meal.mealType && <span className="text-xs text-text-secondary">{MEAL_TYPE_LABELS[meal.mealType]}</span>}
+                    {meal.category && <span className="ml-1.5 text-xs text-text-light">· {MEAL_CATEGORY_FORM_LABELS[meal.category]}</span>}
                   </div>
                   <KebabMenu>
                     <KebabItem label="Modifier" onClick={() => handleEdit(meal)} icon={<svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2"><path d="M11 4H4a2 2 0 00-2 2v14a2 2 0 002 2h14a2 2 0 002-2v-7"/><path d="M18.5 2.5a2.121 2.121 0 013 3L12 15l-4 1 1-4 9.5-9.5z"/></svg>} />

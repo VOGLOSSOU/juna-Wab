@@ -59,8 +59,13 @@ export type SortOption = 'popular' | 'recent' | 'rating' | 'price_asc' | 'price_
 
 export type UserRole = 'USER' | 'PROVIDER' | 'ADMIN'
 
-export type MealType = 'BREAKFAST' | 'LUNCH' | 'DINNER' | 'SNACK'
+// ANYTIME ("À tout moment") existe uniquement pour Les Bons plans - un plat
+// valable à n'importe quel moment du repas, indépendant de MealCategory.
+export type MealType = 'BREAKFAST' | 'LUNCH' | 'DINNER' | 'SNACK' | 'ANYTIME'
 export type MealPriceType = 'FIXED' | 'MULTIPLE' | 'RANGE'
+// Nullable : un plat non classé reste vendable ailleurs (abonnements, Le
+// Juna), juste invisible aux Bons plans.
+export type MealCategory = 'STARTER' | 'MAIN_COURSE' | 'DESSERT' | 'DRINK'
 
 export interface MealPricing {
   id?: string
@@ -176,6 +181,7 @@ export interface Meal {
   priceGuideline?: string | null
   pricings?: MealPricing[]
   mealType?: MealType
+  category?: MealCategory | null
   isActive?: boolean
   includedItems?: MealIncludedItem[] | null
   providerId?: string
@@ -631,6 +637,9 @@ export interface MealForm {
   description: string
   imageUrl: string
   mealType: MealType
+  // Absent = ne touche pas la catégorie existante ; null = l'efface
+  // explicitement (voir juna-backend/src/services/meal.service.ts).
+  category?: MealCategory | null
   priceType: MealPriceType
   price?: number
   priceMin?: number
@@ -638,4 +647,216 @@ export interface MealForm {
   priceGuideline?: string
   pricings?: { label: string; price: number }[]
   includedItems?: MealIncludedItem[]
+}
+
+// ============================================================
+// LES BONS PLANS
+// ============================================================
+
+export type BonPlanLineRole = 'MAIN' | 'ADDON'
+export type BonPlanPriceMode = 'FIXED' | 'VARIANT' | 'FREE_AMOUNT'
+export type BonPlanOrderStatus = 'PAID' | 'ACCEPTED' | 'REFUSED' | 'COMPLETED' | 'REFUND_PENDING' | 'REFUNDED'
+export type BonPlanRefundStatus = 'OPEN' | 'CONFIRMED'
+export type BonPlanPayoutMode = 'MANUAL' | 'TRIGGERED'
+export type BonPlanPayoutStatus = 'PENDING' | 'PROCESSING' | 'SUCCESS' | 'FAILED'
+
+export interface BonPlanCatalogueProvider {
+  id: string
+  businessName: string
+  logo?: string | null
+  acceptsDelivery: boolean
+  acceptsPickup: boolean
+  cityId?: string | null
+}
+
+export interface BonPlanCatalogueEntry {
+  provider: BonPlanCatalogueProvider
+  meals: Meal[]
+}
+
+export interface BonPlanCatalogue {
+  items: BonPlanCatalogueEntry[]
+  total: number
+  page: number
+  limit: number
+  totalPages: number
+}
+
+export interface BonPlanMealDetail {
+  meal: Meal & { provider: BonPlanCatalogueProvider & { status: string } }
+  addons: Meal[]
+}
+
+// Une ligne telle qu'envoyée par le client (devis et paiement) - jamais un
+// montant calculé côté client.
+export interface BonPlanLineInput {
+  role: BonPlanLineRole
+  mealId: string
+  pricingId?: string
+  freeAmount?: number
+  quantity: number
+}
+
+export interface BonPlanCompositionInput {
+  providerId: string
+  lines: BonPlanLineInput[]
+  deliveryMethod: DeliveryMethod
+  deliveryAddress?: string
+  deliveryCity?: string
+  pickupLocation?: string
+  note?: string
+}
+
+// Ligne telle que retarifée et figée par le serveur (réponse du devis, et
+// snapshot stocké sur la commande).
+export interface BonPlanResolvedLine {
+  role: BonPlanLineRole
+  mealId: string
+  mealNameSnapshot: string
+  priceMode: BonPlanPriceMode
+  pricingId: string | null
+  pricingLabelSnapshot: string | null
+  unitPrice: number
+  quantity: number
+  includedItemsSnapshot: MealIncludedItem[] | null
+}
+
+export interface BonPlanQuote {
+  providerId: string
+  deliveryMethod: DeliveryMethod
+  deliveryAddress: string | null
+  deliveryCity: string | null
+  pickupLocation: string | null
+  note: string | null
+  lines: BonPlanResolvedLine[]
+  totalAmount: number
+  commissionAmount: number
+  netAmount: number
+}
+
+export interface CreateBonPlanCheckoutPayload extends BonPlanCompositionInput {
+  clientRequestId: string
+  phoneNumber: string
+  provider: import('@/lib/utils/payment').MobileMoneyProvider
+  // Montant du dernier devis affiché et confirmé - jamais recalculé côté
+  // client (voir revue backend : sinon un prix modifié entre devis et
+  // paiement serait débité sans confirmation).
+  expectedTotalAmount: number
+}
+
+export interface BonPlanCheckoutResult {
+  checkoutId: string
+  paymentId: string
+  reference: string | null
+  status: import('@/lib/api/payments').PaymentState
+  orderId: string | null
+  message: string
+}
+
+export interface BonPlanOrderLine {
+  id: string
+  orderId: string
+  role: BonPlanLineRole
+  // Purement informatif : un plat supprimé après coup ne doit jamais casser
+  // l'affichage, toujours lire mealNameSnapshot.
+  mealId: string | null
+  mealNameSnapshot: string
+  priceMode: BonPlanPriceMode
+  pricingId: string | null
+  pricingLabelSnapshot: string | null
+  unitPrice: number
+  quantity: number
+  includedItemsSnapshot: MealIncludedItem[] | null
+}
+
+export interface BonPlanRefund {
+  id: string
+  orderId: string
+  amount: number
+  reason: string
+  status: BonPlanRefundStatus
+  reference: string | null
+  adminActorId: string | null
+  confirmedAt: string | null
+  createdAt: string
+  updatedAt: string
+}
+
+export interface BonPlanOrder {
+  id: string
+  orderNumber: string
+  userId: string
+  // Présent uniquement selon l'endpoint appelé (vue resto/client/détail).
+  user?: Pick<User, 'id' | 'name' | 'email' | 'phone'>
+  providerId: string
+  provider?: { id: string; businessName: string }
+  checkoutId: string
+  totalAmount: number
+  commissionAmount: number
+  netAmount: number
+  status: BonPlanOrderStatus
+  deliveryMethod: DeliveryMethod
+  deliveryAddress: string | null
+  deliveryCity: string | null
+  pickupLocation: string | null
+  note: string | null
+  acceptedAt: string | null
+  refusedAt: string | null
+  refusalReason: string | null
+  receivedConfirmedAt: string | null
+  receivedConfirmedBy: string | null
+  // Posé dès l'ouverture d'une réclamation ou d'un remboursement - n'est pas
+  // un remboursement confirmé, juste une commande exclue de tout lot tant
+  // qu'il reste posé.
+  payoutBlockedAt: string | null
+  lines?: BonPlanOrderLine[]
+  refund?: BonPlanRefund | null
+  createdAt: string
+  updatedAt: string
+}
+
+export interface BonPlanPayoutLotOrder {
+  id: string
+  payoutId: string
+  orderId: string
+  amount: number
+}
+
+export interface BonPlanPayoutLot {
+  id: string
+  providerId: string
+  amount: number
+  status: BonPlanPayoutStatus
+  mode: BonPlanPayoutMode
+  reference: string | null
+  manualReference: string | null
+  manualNote: string | null
+  needsReview: boolean
+  reviewReason: string | null
+  paidAt: string | null
+  createdAt: string
+  updatedAt: string
+  payoutOrders: BonPlanPayoutLotOrder[]
+}
+
+export interface BonPlanPayoutLotDetail extends BonPlanPayoutLot {
+  payoutOrders: Array<BonPlanPayoutLotOrder & { order: BonPlanOrder }>
+}
+
+export type BonPlanTicketCategory = import('@/lib/api/tickets').TicketCategory
+export type BonPlanTicketStatus = import('@/lib/api/tickets').TicketStatus
+
+export interface BonPlanTicket {
+  id: string
+  userId: string
+  bonPlanOrderId: string
+  category: BonPlanTicketCategory
+  subject: string
+  description: string
+  status: BonPlanTicketStatus
+  resolutionNote: string | null
+  resolvedAt: string | null
+  createdAt: string
+  updatedAt: string
+  bonPlanOrder?: { id: string; orderNumber: string; status: BonPlanOrderStatus } | null
 }
