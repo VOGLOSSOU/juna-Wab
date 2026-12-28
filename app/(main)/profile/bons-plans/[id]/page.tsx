@@ -5,6 +5,7 @@ import { useParams, useRouter } from 'next/navigation'
 import Link from 'next/link'
 import toast from 'react-hot-toast'
 import { useAuthStore } from '@/lib/store/auth'
+import { AccountSignInPrompt } from '@/components/auth/account-sign-in-prompt'
 import { useAuthGuard } from '@/lib/hooks/use-auth-guard'
 import { getBonPlanOrder, confirmBonPlanOrderReceived, createBonPlanTicket, getMyBonPlanTickets } from '@/lib/api/bon-plan'
 import { Button } from '@/components/ui/button'
@@ -30,7 +31,7 @@ function Skeleton() {
 export default function BonPlanOrderDetailPage() {
   const { id } = useParams<{ id: string }>()
   const router = useRouter()
-  const { isAuthenticated, hydrated } = useAuthGuard()
+  const { isAuthenticated, hydrated } = useAuthGuard(undefined, { redirect: false })
   const accountId = useAuthStore(state => state.user?.id)
   const accountRef = useRef(accountId)
   accountRef.current = accountId
@@ -143,6 +144,7 @@ export default function BonPlanOrderDetailPage() {
     }
   }
 
+  if (hydrated && !isAuthenticated) return <AccountSignInPrompt title="Retrouvez vos Bons plans" message="Connectez-vous pour suivre vos commandes et vos paiements en cours." returnTo={`/profile/bons-plans/${id}`} />
   if (!hydrated || !isAuthenticated || scopeAccount !== accountId || loading) return <Skeleton />
 
   if (loadError) {

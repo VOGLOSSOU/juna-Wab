@@ -173,6 +173,7 @@ function renderCheckout(s) {
     zustand:{useStore:store=>store.getState()},'next/navigation':{useRouter:()=>({replace(){}}),useSearchParams:()=>new URLSearchParams('subscriptionId=sub')},
     'next/link':{__esModule:true,default:({href,children})=>React.createElement('a',{href},children)},
     'next/image':{__esModule:true,default:({src,alt})=>React.createElement('img',{src,alt})},
+    '@/components/auth/account-sign-in-prompt': {AccountSignInPrompt: 'AccountSignInPrompt'},
     '@/lib/hooks/use-auth-guard':{useAuthGuard:()=>({hydrated:true,isAuthenticated:true})},'@/lib/store/auth':{useAuthStore:auth},
     '@/lib/api/subscriptions':{},'@/lib/api/orders':{},'@/lib/api/payments':{},'@/lib/store/checkout':{createCheckoutStore:()=>s.store},
     '@/lib/utils/payment':payment,'@/lib/utils':{formatPrice:n=>`${n} FCFA`,SUBSCRIPTION_DURATION_LABELS:{WEEK:'1 semaine'}},

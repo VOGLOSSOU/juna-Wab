@@ -4,6 +4,7 @@ import { useEffect, useState } from 'react'
 import { useParams, useRouter } from 'next/navigation'
 import Link from 'next/link'
 import Image from 'next/image'
+import { AccountSignInPrompt } from '@/components/auth/account-sign-in-prompt'
 import { useAuthGuard } from '@/lib/hooks/use-auth-guard'
 import { getJunaPurchase } from '@/lib/api/juna'
 import { formatDate, getInitials } from '@/lib/utils'
@@ -23,7 +24,7 @@ function Skeleton() {
 export default function JunaPurchaseDetailPage() {
   const { purchaseId } = useParams<{ purchaseId: string }>()
   const router = useRouter()
-  const { isAuthenticated, hydrated } = useAuthGuard()
+  const { isAuthenticated, hydrated } = useAuthGuard(undefined, { redirect: false })
 
   const [purchase, setPurchase] = useState<JunaPurchase | null>(null)
   const [loading, setLoading] = useState(true)
@@ -48,6 +49,7 @@ export default function JunaPurchaseDetailPage() {
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [purchaseId, hydrated, isAuthenticated])
 
+  if (hydrated && !isAuthenticated) return <AccountSignInPrompt title="Retrouvez vos pass Juna" message="Connectez-vous pour consulter vos pass, vos crédits restants et vos commandes." returnTo={`/profile/juna/${purchaseId}`} />
   if (!hydrated || !isAuthenticated || loading) return <Skeleton />
 
   if (loadError) {

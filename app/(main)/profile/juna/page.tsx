@@ -1,7 +1,9 @@
 'use client'
 
-import { useEffect, useState } from 'react'
+import { useEffect, useRef, useState } from 'react'
 import Link from 'next/link'
+import { AccountSignInPrompt } from '@/components/auth/account-sign-in-prompt'
+import { createRequestGuard } from '@/lib/utils/request-guard'
 import { useAuthGuard } from '@/lib/hooks/use-auth-guard'
 import { useAuthStore } from '@/lib/store/auth'
 import { getMyJunaPurchases, getMyJunaOrders } from '@/lib/api/juna'
@@ -25,9 +27,14 @@ function CardSkeleton() {
 }
 
 export default function MyJunaPage() {
-  const { isAuthenticated, hydrated } = useAuthGuard()
+  const { isAuthenticated, hydrated } = useAuthGuard(undefined, { redirect: false })
   const { user } = useAuthStore()
   const isProvider = user?.role === 'PROVIDER'
+  const accountId = user?.id
+  const ownerRef = useRef(accountId)
+  ownerRef.current = accountId
+  const guard = useRef(createRequestGuard())
+  const [scopeAccount, setScopeAccount] = useState(accountId)
 
   const [tab, setTab] = useState<Tab>('PASSES')
   const [purchases, setPurchases] = useState<JunaPurchase[]>([])
@@ -36,21 +43,26 @@ export default function MyJunaPage() {
   const [error, setError] = useState(false)
 
   function load() {
-    setLoading(true)
-    setError(false)
+    if (!hydrated || !isAuthenticated || !accountId || isProvider) return
+    const owner = accountId, version = guard.current.next()
+    setScopeAccount(owner); setLoading(true); setError(false)
     Promise.all([getMyJunaPurchases(), getMyJunaOrders()])
-      .then(([p, o]) => { setPurchases(p); setOrders(o) })
-      .catch(() => setError(true))
-      .finally(() => setLoading(false))
+      .then(([p, o]) => { if (guard.current.isCurrent(version) && ownerRef.current === owner) { setPurchases(p); setOrders(o) } })
+      .catch(() => { if (guard.current.isCurrent(version) && ownerRef.current === owner) setError(true) })
+      .finally(() => { if (guard.current.isCurrent(version) && ownerRef.current === owner) setLoading(false) })
   }
 
   useEffect(() => {
-    if (!hydrated || !isAuthenticated || isProvider) return
+    if (!hydrated || !isAuthenticated || !accountId || isProvider) return
     load()
+    const currentGuard = guard.current
+    return () => { currentGuard.next() }
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [hydrated, isAuthenticated, isProvider])
+  }, [hydrated, isAuthenticated, isProvider, accountId])
 
-  if (!hydrated || !isAuthenticated) return <p className="p-10 text-center">Chargement...</p>
+  if (!hydrated) return <p className="p-10 text-center">Chargement...</p>
+  if (!isAuthenticated) return <AccountSignInPrompt title="Retrouvez vos pass Juna" message="Connectez-vous pour consulter vos pass, vos crédits restants et vos commandes." returnTo="/profile/juna" />
+  if (!isProvider && scopeAccount !== accountId) return <p className="p-10 text-center">Chargement...</p>
 
   if (isProvider) {
     return (

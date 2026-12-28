@@ -13,7 +13,8 @@ function mount(t,{file='app/(main)/dashboard/bon-plan-orders/[id]/page.tsx',api=
  const errors=compile('lib/utils/api-error.ts',{'react-hot-toast':{__esModule:true,default:{error(){}}}})
  const auth=selector=>typeof selector==='function'?selector({user:{id:'A'},isProvider}):{user:{id:'A'},isProvider}
  const component=compile(file,{react:fake.react,'react/jsx-runtime':jsx,'next/navigation':{useParams:()=>({id:'order-1'}),useSearchParams:()=>({get:()=> 'order-1'}),useRouter:()=>router},'next/link':{__esModule:true,default:'a'},
-  '@/lib/hooks/use-auth-guard':{useAuthGuard:()=>({isAuthenticated:true,hydrated:true})},'@/lib/store/auth':{useAuthStore:auth},
+  '@/components/auth/account-sign-in-prompt': {AccountSignInPrompt: 'AccountSignInPrompt'},
+    '@/lib/hooks/use-auth-guard':{useAuthGuard:()=>({isAuthenticated:true,hydrated:true})},'@/lib/store/auth':{useAuthStore:auth},
   '@/lib/api/bon-plan':{getBonPlanOrder:async()=>order,getMyBonPlanTickets:async()=>({items:[]}),acceptBonPlanOrder:async()=>({id:'order-1',status:'ACCEPTED'}),...api},
   '@/components/ui/button':{Button:'Button'},'@/components/ui/badge':{Badge:'Badge'},'@/components/bon-plans/order-lines':{BonPlanOrderLines:'OrderLines'},'@/lib/utils/api-error':errors,'@/lib/utils/request-guard':compile('lib/utils/request-guard.ts'),
   '@/lib/utils/bon-plan-claims':compile('lib/utils/bon-plan-claims.ts'),
@@ -70,7 +71,8 @@ test('meal form omits an unclassified category on create, but sends null to clea
  const existing={id:'meal-1',name:'Poulet',description:'Un plat complet',price:3000,priceType:'FIXED',imageUrl:'https://example.invalid/plat.jpg',mealType:'LUNCH',category:'MAIN_COURSE',isActive:true}
  const {default:Page}=compile('app/(main)/dashboard/meals/page.tsx',{
   react:fake.react,'react/jsx-runtime':createJsxRuntime(),'next/image':{__esModule:true,default:'img'},
-  '@/lib/hooks/use-auth-guard':{useAuthGuard:()=>({isAuthenticated:true,hydrated:true})},
+  '@/components/auth/account-sign-in-prompt': {AccountSignInPrompt: 'AccountSignInPrompt'},
+    '@/lib/hooks/use-auth-guard':{useAuthGuard:()=>({isAuthenticated:true,hydrated:true})},
   '@/lib/api/meals':{getMyMeals:async()=>[existing],createMeal:async p=>{calls.push({kind:'create',payload:p});return{...p,id:'new-meal'}},updateMeal:async(id,p)=>{calls.push({kind:'update',payload:p});return{...existing,...p}}},
   '@/lib/api/upload':{uploadImage:async()=> 'https://example.invalid/plat.jpg'},'@/components/ui/button':{Button:'Button'},'@/components/ui/input':{Input:'Input'},
   '@/lib/utils':{formatPrice:String},'@/lib/utils/api-error':{showApiError(){}},'react-hot-toast':{__esModule:true,default:{success(){}}},

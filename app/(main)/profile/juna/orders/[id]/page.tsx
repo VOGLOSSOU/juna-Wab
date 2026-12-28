@@ -4,6 +4,7 @@ import { useEffect, useRef, useState } from 'react'
 import { useParams, useRouter } from 'next/navigation'
 import Link from 'next/link'
 import toast from 'react-hot-toast'
+import { AccountSignInPrompt } from '@/components/auth/account-sign-in-prompt'
 import { useAuthGuard } from '@/lib/hooks/use-auth-guard'
 import { getJunaOrder, confirmJunaOrderReceived } from '@/lib/api/juna'
 import { cancelOrder } from '@/lib/api/orders'
@@ -30,7 +31,7 @@ function Skeleton() {
 export default function JunaOrderDetailPage() {
   const { id } = useParams<{ id: string }>()
   const router = useRouter()
-  const { isAuthenticated, hydrated } = useAuthGuard()
+  const { isAuthenticated, hydrated } = useAuthGuard(undefined, { redirect: false })
 
   const [order, setOrder] = useState<JunaOrder | null>(null)
   const [tickets, setTickets] = useState<SupportTicket[]>([])
@@ -159,6 +160,7 @@ export default function JunaOrderDetailPage() {
     }
   }
 
+  if (hydrated && !isAuthenticated) return <AccountSignInPrompt title="Retrouvez vos commandes Juna" message="Connectez-vous pour consulter et suivre votre commande." returnTo={`/profile/juna/orders/${id}`} />
   if (!hydrated || !isAuthenticated || loading) return <Skeleton />
 
   if (loadError) {

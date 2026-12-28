@@ -2,6 +2,7 @@
 
 import { useEffect, useRef, useState } from 'react'
 import Link from 'next/link'
+import { AccountSignInPrompt } from '@/components/auth/account-sign-in-prompt'
 import { useAuthGuard } from '@/lib/hooks/use-auth-guard'
 import { useAuthStore } from '@/lib/store/auth'
 import { getMyBonPlanOrders } from '@/lib/api/bon-plan'
@@ -20,7 +21,7 @@ function CardSkeleton() {
 }
 
 export default function MyBonPlansPage() {
-  const { isAuthenticated, hydrated } = useAuthGuard()
+  const { isAuthenticated, hydrated } = useAuthGuard(undefined, { redirect: false })
   const { user } = useAuthStore()
   const isProvider = user?.role === 'PROVIDER'
   const accountId = user?.id
@@ -60,7 +61,9 @@ export default function MyBonPlansPage() {
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [accountId, hydrated, isAuthenticated, isProvider])
 
-  if (!hydrated || !isAuthenticated || scopeAccount !== accountId) return <p className="p-10 text-center">Chargement...</p>
+  if (!hydrated) return <p className="p-10 text-center">Chargement...</p>
+  if (!isAuthenticated) return <AccountSignInPrompt title="Retrouvez vos Bons plans" message="Connectez-vous pour suivre vos commandes et vos paiements en cours." returnTo="/profile/bons-plans" />
+  if (!isProvider && scopeAccount !== accountId) return <p className="p-10 text-center">Chargement...</p>
 
   if (isProvider) {
     return (

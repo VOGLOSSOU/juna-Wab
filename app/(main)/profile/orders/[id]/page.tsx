@@ -8,6 +8,7 @@ import Link from 'next/link'
 import { getOrder, activateOrder } from '@/lib/api/orders'
 import { StatusBadge } from '@/components/ui/status-badge'
 import { Button } from '@/components/ui/button'
+import { AccountSignInPrompt } from '@/components/auth/account-sign-in-prompt'
 import { useAuthGuard } from '@/lib/hooks/use-auth-guard'
 import { formatPrice, formatDate, ORDER_STATUS_LABELS } from '@/lib/utils'
 import toast from 'react-hot-toast'
@@ -19,7 +20,7 @@ import type { Order } from '@/types'
 export default function OrderDetailPage() {
   const { id } = useParams<{ id: string }>()
   const router = useRouter()
-  const { isAuthenticated, hydrated } = useAuthGuard()
+  const { isAuthenticated, hydrated } = useAuthGuard(undefined, { redirect: false })
   const accountId = useAuthStore(state => state.user?.id)
   const [order, setOrder] = useState<Order | null>(null)
   const [loading, setLoading] = useState(true)
@@ -63,6 +64,7 @@ export default function OrderDetailPage() {
     }
   }
 
+  if (hydrated && !isAuthenticated) return <AccountSignInPrompt title="Retrouvez vos commandes" message="Connectez-vous pour consulter vos commandes et suivre vos abonnements." returnTo={`/profile/orders/${id}`} />
   if (!hydrated || !isAuthenticated || loading) return <div className="p-10 text-center text-text-secondary">Chargement...</div>
   if (!order) return null
 

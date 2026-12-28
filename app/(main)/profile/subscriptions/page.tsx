@@ -1,7 +1,9 @@
 'use client'
 
-import { useEffect, useState } from 'react'
+import { useEffect, useRef, useState } from 'react'
 import Link from 'next/link'
+import { AccountSignInPrompt } from '@/components/auth/account-sign-in-prompt'
+import { useAuthStore } from '@/lib/store/auth'
 import { useAuthGuard } from '@/lib/hooks/use-auth-guard'
 import { getMyActiveSubscriptions } from '@/lib/api/active-subscriptions'
 import { SubscriberCard } from '@/components/cards/subscriber-card'
@@ -21,19 +23,32 @@ function Skeleton() {
 }
 
 export default function ActiveSubscriptionsPage() {
-  const { isAuthenticated, hydrated } = useAuthGuard()
+  const { isAuthenticated, hydrated } = useAuthGuard(undefined, { redirect: false })
+  const accountId = useAuthStore(state => state.user?.id)
+  const ownerRef = useRef(accountId)
+  ownerRef.current = accountId
+  const [scopeAccount, setScopeAccount] = useState(accountId)
   const [subs, setSubs] = useState<ActiveSubscription[]>([])
   const [loading, setLoading] = useState(true)
+  const [error, setError] = useState(false)
+  const [reload, setReload] = useState(0)
 
   useEffect(() => {
-    if (!hydrated || !isAuthenticated) return
+    if (!hydrated || !isAuthenticated || !accountId) return
+    let current = true
+    const owner = accountId
+    setScopeAccount(owner); setLoading(true); setError(false)
     getMyActiveSubscriptions()
-      .then(setSubs)
-      .catch(console.error)
-      .finally(() => setLoading(false))
-  }, [hydrated, isAuthenticated])
+      .then(data => { if (current && ownerRef.current === owner) setSubs(data) })
+      .catch(() => { if (current && ownerRef.current === owner) setError(true) })
+      .finally(() => { if (current && ownerRef.current === owner) setLoading(false) })
+    return () => { current = false }
+  }, [hydrated, isAuthenticated, accountId, reload])
 
-  if (!hydrated || loading) return <Skeleton />
+  if (!hydrated) return <Skeleton />
+  if (!isAuthenticated) return <AccountSignInPrompt title="Retrouvez vos abonnements" message="Connectez-vous pour consulter vos abonnements actifs et vos cartes d’abonné." returnTo="/profile/subscriptions" />
+  if (loading || scopeAccount !== accountId) return <Skeleton />
+  if (error) return <div className="mx-auto max-w-lg px-6 py-16 text-center"><p>Impossible de charger vos abonnements. Vérifiez votre connexion.</p><button type="button" onClick={() => setReload(value => value + 1)} className="mt-4 font-semibold text-primary hover:underline">Réessayer</button></div>
 
   return (
     <div className="max-w-lg mx-auto px-6 py-10 flex flex-col gap-8">

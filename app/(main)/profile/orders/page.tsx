@@ -1,7 +1,8 @@
 'use client'
 
-import { useEffect, useState } from 'react'
+import { useEffect, useRef, useState } from 'react'
 import Link from 'next/link'
+import { AccountSignInPrompt } from '@/components/auth/account-sign-in-prompt'
 import { useAuthGuard } from '@/lib/hooks/use-auth-guard'
 import { useAuthStore } from '@/lib/store/auth'
 import { getMyOrders, getOrder, activateOrder } from '@/lib/api/orders'
@@ -36,8 +37,14 @@ function OrderSkeleton() {
 }
 
 export default function OrdersPage() {
-  const { isAuthenticated, hydrated } = useAuthGuard()
+  const { isAuthenticated, hydrated } = useAuthGuard(undefined, { redirect: false })
   const { user } = useAuthStore()
+  const accountId = user?.id
+  const ownerRef = useRef(accountId)
+  ownerRef.current = accountId
+  const [scopeAccount, setScopeAccount] = useState(accountId)
+  const [error, setError] = useState(false)
+  const [reload, setReload] = useState(0)
   const [orders, setOrders] = useState<Order[]>([])
   const [loading, setLoading] = useState(true)
   const [activatingOrderId, setActivatingOrderId] = useState<string | null>(null)
@@ -45,7 +52,9 @@ export default function OrdersPage() {
   const isProvider = user?.role === 'PROVIDER'
 
   useEffect(() => {
-    if (!hydrated || !isAuthenticated || isProvider) return
+    if (!hydrated || !isAuthenticated || !accountId || isProvider) return
+    const owner = accountId
+    setScopeAccount(owner)
     let current = true
     let sequence = 0
     setOrders([])
@@ -53,18 +62,19 @@ export default function OrdersPage() {
     const load = async () => {
       if (document.visibilityState === 'hidden') return
       const request = ++sequence
+      setError(false)
       try {
         const fresh = await getMyOrders()
-        if (current && request === sequence) setOrders(fresh)
-      } catch (error) { if (current && request === sequence) showApiError(error) }
-      finally { if (current && request === sequence) setLoading(false) }
+        if (current && request === sequence && ownerRef.current === owner) setOrders(fresh)
+      } catch (error) { if (current && request === sequence && ownerRef.current === owner) { setError(true); showApiError(error) } }
+      finally { if (current && request === sequence && ownerRef.current === owner) setLoading(false) }
     }
     void load()
     const resume = () => { void load() }
     window.addEventListener('focus', resume)
     document.addEventListener('visibilitychange', resume)
     return () => { current = false; window.removeEventListener('focus', resume); document.removeEventListener('visibilitychange', resume) }
-  }, [hydrated, isAuthenticated, isProvider, user?.id])
+  }, [hydrated, isAuthenticated, isProvider, accountId, reload])
 
 
   const handleActivateOrder = async (orderId: string) => {
@@ -81,7 +91,9 @@ export default function OrdersPage() {
     }
   }
 
-  if (!hydrated || !isAuthenticated) return <p className="p-10 text-center">Chargement...</p>
+  if (!hydrated) return <p className="p-10 text-center">Chargement...</p>
+  if (!isAuthenticated) return <AccountSignInPrompt title="Retrouvez vos commandes" message="Connectez-vous pour consulter vos commandes et suivre vos abonnements." returnTo="/profile/orders" />
+  if (!isProvider && scopeAccount !== accountId) return <p className="p-10 text-center">Chargement...</p>
 
   if (isProvider) {
     return (
@@ -140,8 +152,10 @@ export default function OrdersPage() {
         </div>
       )}
 
+      {!loading && error && <div className="py-12 text-center"><p>Impossible de charger vos commandes. Vérifiez votre connexion.</p><button type="button" onClick={() => setReload(value => value + 1)} className="mt-4 font-semibold text-primary hover:underline">Réessayer</button></div>}
+
       {/* Empty state */}
-      {!loading && orders.length === 0 && (
+      {!loading && !error && orders.length === 0 && (
         <div className="flex flex-col items-center justify-center py-20 gap-4 text-center">
           <div className="w-16 h-16 rounded-2xl bg-surface-grey flex items-center justify-center text-text-light">
             <svg width="28" height="28" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.5">

@@ -44,7 +44,8 @@ test('order creation page: a 5xx keeps the resumable intent, a recognized busine
       'next/navigation': {useParams: () => ({purchaseId: 'purchase-1', mealId: 'meal-1'}), useRouter: () => ({replace(){}})},
       'next/link': {__esModule: true, default: 'a'},
       'next/image': {__esModule: true, default: 'img'},
-      '@/lib/hooks/use-auth-guard': {useAuthGuard: () => ({isAuthenticated: true, hydrated: true})},
+      '@/components/auth/account-sign-in-prompt': {AccountSignInPrompt: 'AccountSignInPrompt'},
+    '@/lib/hooks/use-auth-guard': {useAuthGuard: () => ({isAuthenticated: true, hydrated: true})},
       '@/lib/store/auth': {useAuthStore: selector => selector({user: {id: 'A'}})},
       '@/lib/api/juna': {
         getJunaPurchase: async () => ({
@@ -131,6 +132,7 @@ test('order detail page: a confirm-received success is never overwritten by a sl
     'next/navigation': {useParams: () => ({id: 'order-1'}), useRouter: () => ({push(){}})},
     'next/link': {__esModule: true, default: 'a'},
     'react-hot-toast': {__esModule: true, default: {success(){}, error(){}}},
+    '@/components/auth/account-sign-in-prompt': {AccountSignInPrompt: 'AccountSignInPrompt'},
     '@/lib/hooks/use-auth-guard': {useAuthGuard: () => ({isAuthenticated: true, hydrated: true})},
     '@/lib/api/juna': {getJunaOrder, confirmJunaOrderReceived},
     '@/lib/api/orders': {cancelOrder: async () => {}},
