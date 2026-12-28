@@ -20,11 +20,20 @@ function createFakeReact() {
       const i = hookIndex++
       return cell(i, () => ({ current: init })).value
     },
+    useMemo(fn, deps) {
+      const i = hookIndex++
+      const c = cell(i, () => ({ deps: undefined, result: undefined }))
+      if (!c.value.deps || !deps || deps.some((d, idx) => d !== c.value.deps[idx])) {
+        c.value.deps = deps; c.value.result = fn()
+      }
+      return c.value.result
+    },
+    useCallback(fn, deps) { return react.useMemo(() => fn, deps) },
     useEffect(fn, deps) {
       const i = hookIndex++
       const c = cell(i, () => ({ deps: undefined }))
       const changed = !c.value.deps || !deps || deps.length !== c.value.deps.length || deps.some((d, idx) => d !== c.value.deps[idx])
-      if (changed) { c.value.deps = deps; fn() }
+      if (changed) { c.value.cleanup?.(); c.value.deps = deps; c.value.cleanup = fn() }
     },
   }
   function render(Component, props) {

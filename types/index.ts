@@ -697,6 +697,16 @@ export interface BonPlanLineInput {
   quantity: number
 }
 
+// Item-only, public and non-payable preview. Reception is chosen in the next step.
+export interface BonPlanPreviewInput { providerId: string; lines: BonPlanLineInput[] }
+export interface BonPlanPreview {
+  providerId: string
+  lines: BonPlanResolvedLine[]
+  totalAmount: number
+  commissionAmount: number
+  netAmount: number
+}
+
 export interface BonPlanCompositionInput {
   providerId: string
   lines: BonPlanLineInput[]

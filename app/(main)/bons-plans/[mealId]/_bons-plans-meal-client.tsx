@@ -1,429 +1,163 @@
 'use client'
 
-import { useEffect, useMemo, useRef, useState } from 'react'
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import { useParams, useRouter } from 'next/navigation'
-import Link from 'next/link'
 import Image from 'next/image'
+import Link from 'next/link'
 import { useAuthStore } from '@/lib/store/auth'
-import { getBonPlanMeal, quoteBonPlan } from '@/lib/api/bon-plan'
+import { getBonPlanMeal, previewBonPlan } from '@/lib/api/bon-plan'
 import { createRequestGuard } from '@/lib/utils/request-guard'
-import { writeBonPlanQuote } from '@/lib/utils/bon-plan-session'
+import { writeBonPlanSelection } from '@/lib/utils/bon-plan-session'
 import { getApiErrorMessage, isNotFoundError } from '@/lib/utils/api-error'
-import { Button } from '@/components/ui/button'
-import { formatPrice, MEAL_CATEGORY_LABELS } from '@/lib/utils'
-import type { BonPlanMealDetail, BonPlanLineInput, BonPlanCompositionInput, BonPlanQuote, Meal, DeliveryMethod, BonPlanCatalogueProvider } from '@/types'
+import { formatPrice } from '@/lib/utils'
+import { BonPlanPriceChoice, bonPlanLine, bonPlanItemPrice, BonPlanQuantity } from '@/components/bon-plans/meal-choice'
+import type { BonPlanMealDetail, BonPlanLineInput, BonPlanPreview, Meal } from '@/types'
 
-function deliveryModesOf(provider: BonPlanCatalogueProvider): DeliveryMethod[] {
-  return [provider.acceptsDelivery ? 'DELIVERY' as const : null, provider.acceptsPickup ? 'PICKUP' as const : null]
-    .filter((m): m is DeliveryMethod => m !== null)
-}
-
-// Brouillon de composition, jamais une intention de paiement : pas de
-// ownerId, utilisable avant connexion. Conservé pendant la connexion et au
-// retour sur cette page (voir docs/les-bons-plans-web.md "Parcours visiteur").
-interface BonPlanDraft {
-  mainPricingId?: string
-  mainFreeAmount?: number
-  addons: Record<string, { quantity: number; pricingId?: string; freeAmount?: number }>
-  deliveryMethod?: DeliveryMethod
-  deliveryAddress?: string
-  deliveryCity?: string
-  pickupLocation?: string
-  note?: string
-}
-
-function draftKey(mealId: string) {
-  return `bons-plans-draft:${mealId}`
-}
-function readDraft(mealId: string): BonPlanDraft | null {
-  if (typeof window === 'undefined') return null
-  try {
-    const raw = window.sessionStorage.getItem(draftKey(mealId))
-    return raw ? (JSON.parse(raw) as BonPlanDraft) : null
-  } catch { return null }
-}
-function writeDraft(mealId: string, draft: BonPlanDraft) {
-  if (typeof window === 'undefined') return
-  try { window.sessionStorage.setItem(draftKey(mealId), JSON.stringify(draft)) } catch { /* ignore */ }
-}
-function requiresChoice(meal: Pick<Meal, 'priceType'>): 'pricing' | 'freeAmount' | null {
-  if (meal.priceType === 'MULTIPLE') return 'pricing'
-  if (meal.priceType === 'RANGE') return 'freeAmount'
-  return null
-}
-
-function resolveLine(
-  meal: Meal,
-  role: 'MAIN' | 'ADDON',
-  quantity: number,
-  pricingId?: string,
-  freeAmount?: number
-): BonPlanLineInput | null {
-  const need = requiresChoice(meal)
-  if (need === 'pricing') {
-    if (!pricingId) return null
-    return { role, mealId: meal.id, pricingId, quantity }
-  }
-  if (need === 'freeAmount') {
-    if (freeAmount == null || !Number.isSafeInteger(freeAmount)) return null
-    if (meal.priceMin != null && freeAmount < meal.priceMin) return null
-    if (meal.priceMax != null && freeAmount > meal.priceMax) return null
-    return { role, mealId: meal.id, freeAmount, quantity }
-  }
-  return { role, mealId: meal.id, quantity }
-}
-
-function Skeleton() {
-  return (
-    <div className="max-w-3xl mx-auto px-4 py-10 flex flex-col gap-6 animate-pulse">
-      <div className="h-8 w-48 bg-surface-grey rounded-lg" />
-      <div className="h-64 bg-surface-grey rounded-2xl" />
-      <div className="h-48 bg-surface-grey rounded-2xl" />
-    </div>
-  )
-}
+type AddonSelection = { quantity: number; pricingId?: string; freeAmount?: number }
+interface Draft { quantity: number; pricingId?: string; freeAmount?: number; addons: Record<string, AddonSelection>; note: string }
+const emptyDraft = (): Draft => ({ quantity: 1, addons: {}, note: '' })
+const categories = [{ key: 'STARTER', label: 'Entrées' }, { key: 'DESSERT', label: 'Desserts' }, { key: 'DRINK', label: 'Boissons / Jus' }] as const
 
 export default function BonPlanMealClient() {
   const { mealId } = useParams<{ mealId: string }>()
   const router = useRouter()
-  const { isAuthenticated } = useAuthStore()
   const accountId = useAuthStore(state => state.user?.id)
-  const [hydrated, setHydrated] = useState(false)
-  useEffect(() => { setHydrated(true) }, [])
-
+  const scope = `${accountId ?? 'guest'}:${mealId}`
   const [detail, setDetail] = useState<BonPlanMealDetail | null>(null)
   const [loading, setLoading] = useState(true)
-  const [notFound, setNotFound] = useState(false)
   const [loadError, setLoadError] = useState(false)
-
-  const [mainPricingId, setMainPricingId] = useState<string | undefined>(undefined)
-  const [mainFreeAmount, setMainFreeAmount] = useState<number | undefined>(undefined)
-  const [addonSelections, setAddonSelections] = useState<Record<string, { quantity: number; pricingId?: string; freeAmount?: number }>>({})
-  const [deliveryMethod, setDeliveryMethod] = useState<DeliveryMethod | null>(null)
-  const [deliveryAddress, setDeliveryAddress] = useState('')
-  const [deliveryCity, setDeliveryCity] = useState('')
-  const [pickupLocation, setPickupLocation] = useState('')
-  const [note, setNote] = useState('')
-  const draftLoaded = useRef(false)
-
-  const [quote, setQuote] = useState<BonPlanQuote | null>(null)
-  const [quoteState, setQuoteState] = useState<'idle' | 'loading' | 'fresh' | 'error'>('idle')
-  const [quoteError, setQuoteError] = useState<string | null>(null)
-  const [quoteAttempt, setQuoteAttempt] = useState(0)
+  const [notFound, setNotFound] = useState(false)
+  const [draft, setDraft] = useState<Draft>(emptyDraft)
+  const [draftScope, setDraftScope] = useState('')
+  const [preview, setPreview] = useState<BonPlanPreview | null>(null)
+  const [previewFor, setPreviewFor] = useState('')
+  const [previewError, setPreviewError] = useState<string | null>(null)
+  const [previewAttempt, setPreviewAttempt] = useState(0)
   const [handoffError, setHandoffError] = useState<string | null>(null)
-  const quoteGuard = useRef(createRequestGuard())
-  const debounceRef = useRef<ReturnType<typeof setTimeout> | null>(null)
+  const loadGuard = useRef(createRequestGuard())
 
-  function load() {
-    setLoading(true); setNotFound(false); setLoadError(false)
-    let current = true
-    getBonPlanMeal(mealId).then(data => { if (current) setDetail(data) })
-      .catch(err => { if (!current) return; if (isNotFoundError(err)) setNotFound(true); else setLoadError(true) })
-      .finally(() => { if (current) setLoading(false) })
-    return () => { current = false }
-  }
+  const load = useCallback(() => {
+    const version = loadGuard.current.next()
+    setLoading(true); setLoadError(false); setNotFound(false)
+    getBonPlanMeal(mealId).then(data => { if (loadGuard.current.isCurrent(version)) setDetail(data) })
+      .catch(err => { if (loadGuard.current.isCurrent(version)) { if (isNotFoundError(err)) setNotFound(true); else setLoadError(true) } })
+      .finally(() => { if (loadGuard.current.isCurrent(version)) setLoading(false) })
+  }, [mealId])
+  useEffect(() => { load(); const guard = loadGuard.current; return () => { guard.next() } }, [load])
 
-  useEffect(() => load(), [mealId]) // eslint-disable-line react-hooks/exhaustive-deps
-
-  // Restaure le brouillon (y compris pour un visiteur pas encore connecté,
-  // et après un aller-retour par la connexion).
   useEffect(() => {
-    if (!detail || draftLoaded.current) return
-    draftLoaded.current = true
-    const draft = readDraft(mealId)
-    if (!draft) {
-      const modes = deliveryModesOf(detail.meal.provider)
-      setDeliveryMethod(modes[0] ?? null)
-      return
-    }
-    setMainPricingId(draft.mainPricingId)
-    setMainFreeAmount(draft.mainFreeAmount)
-    setAddonSelections(draft.addons ?? {})
-    setDeliveryMethod(draft.deliveryMethod ?? deliveryModesOf(detail.meal.provider)[0] ?? null)
-    setDeliveryAddress(draft.deliveryAddress ?? '')
-    setDeliveryCity(draft.deliveryCity ?? '')
-    setPickupLocation(draft.pickupLocation ?? '')
-    setNote(draft.note ?? '')
-  }, [detail, mealId])
-
-  // Persiste le brouillon à chaque changement - jamais une intention de
-  // paiement, juste une préparation.
+    if (!detail || detail.meal.id !== mealId) return
+    let restored = emptyDraft()
+    try {
+      const stored = JSON.parse(sessionStorage.getItem(`bons-plans-draft:${scope}`) ?? 'null')
+      if (stored && typeof stored === 'object') restored = {
+        quantity: Number.isInteger(stored.quantity) ? Math.min(10, Math.max(1, stored.quantity)) : 1,
+        pricingId: typeof stored.pricingId === 'string' ? stored.pricingId : undefined,
+        freeAmount: typeof stored.freeAmount === 'number' ? stored.freeAmount : undefined,
+        addons: stored.addons && typeof stored.addons === 'object' ? stored.addons : {},
+        note: typeof stored.note === 'string' ? stored.note.slice(0, 500) : '',
+      }
+    } catch { /* An unreadable draft is not a submitted payment. */ }
+    setDraft(restored); setDraftScope(scope); setHandoffError(null)
+  }, [detail, mealId, scope])
   useEffect(() => {
-    if (!draftLoaded.current) return
-    writeDraft(mealId, {
-      mainPricingId, mainFreeAmount, addons: addonSelections,
-      deliveryMethod: deliveryMethod ?? undefined, deliveryAddress, deliveryCity, pickupLocation, note,
-    })
-  }, [mealId, mainPricingId, mainFreeAmount, addonSelections, deliveryMethod, deliveryAddress, deliveryCity, pickupLocation, note])
+    if (draftScope !== scope) return
+    try { sessionStorage.setItem(`bons-plans-draft:${scope}`, JSON.stringify(draft)) } catch { /* The explicit handoff below must still succeed. */ }
+  }, [draft, draftScope, scope])
 
-  const composition = useMemo<BonPlanCompositionInput | null>(() => {
-    if (!detail || !deliveryMethod) return null
-    const mainLine = resolveLine(detail.meal, 'MAIN', 1, mainPricingId, mainFreeAmount)
-    if (!mainLine) return null
-    const addonLines: BonPlanLineInput[] = []
+  const lines = useMemo<BonPlanLineInput[] | null>(() => {
+    if (!detail || detail.meal.id !== mealId || draftScope !== scope) return null
+    const main = bonPlanLine(detail.meal, 'MAIN', draft.quantity, draft.pricingId, draft.freeAmount)
+    if (!main) return null
+    const result = [main]
     for (const addon of detail.addons) {
-      const sel = addonSelections[addon.id]
-      if (!sel || sel.quantity <= 0) continue
-      const line = resolveLine(addon, 'ADDON', sel.quantity, sel.pricingId, sel.freeAmount)
-      if (!line) return null // sélection incomplète (variante/montant manquant)
-      addonLines.push(line)
+      const selection = draft.addons[addon.id]
+      if (!selection || selection.quantity <= 0) continue
+      const line = bonPlanLine(addon, 'ADDON', selection.quantity, selection.pricingId, selection.freeAmount)
+      if (!line) return null
+      result.push(line)
     }
-    if (deliveryMethod === 'DELIVERY' && !deliveryAddress.trim()) return null
-    return {
-      providerId: detail.meal.providerId!,
-      lines: [mainLine, ...addonLines],
-      deliveryMethod,
-      ...(deliveryMethod === 'DELIVERY' ? { deliveryAddress: deliveryAddress.trim(), deliveryCity: deliveryCity.trim() || undefined } : {}),
-      ...(deliveryMethod === 'PICKUP' && pickupLocation.trim() ? { pickupLocation: pickupLocation.trim() } : {}),
-      ...(note.trim() ? { note: note.trim() } : {}),
-    }
-  }, [detail, mainPricingId, mainFreeAmount, addonSelections, deliveryMethod, deliveryAddress, deliveryCity, pickupLocation, note])
-
-  // Devis authentifié uniquement - jamais calculé côté client. Toute
-  // modification de la composition invalide immédiatement le devis
-  // précédent ; seule la réponse la plus récente peut l'écrire (createRequestGuard).
+    return result.length <= 20 ? result : null
+  }, [detail, draft, draftScope, mealId, scope])
+  const previewInput = useMemo(() => lines && detail ? { providerId: detail.meal.providerId!, lines } : null, [lines, detail])
+  const selectionKey = JSON.stringify(previewInput)
   useEffect(() => {
-    if (debounceRef.current) clearTimeout(debounceRef.current)
-    if (!hydrated || !isAuthenticated || !accountId || !composition) {
-      quoteGuard.current.next()
-      setQuote(null)
-      setQuoteState('idle')
-      return
-    }
-    const version = quoteGuard.current.next()
-    setQuoteState('loading'); setHandoffError(null)
-    debounceRef.current = setTimeout(() => {
-      quoteBonPlan(composition).then(res => {
-        if (!quoteGuard.current.isCurrent(version)) return
-        setQuote(res); setQuoteState('fresh'); setQuoteError(null)
-      }).catch(err => {
-        if (!quoteGuard.current.isCurrent(version)) return
-        setQuote(null); setQuoteState('error')
-        setQuoteError(getApiErrorMessage(err, 'Impossible de calculer le devis. Vérifiez votre sélection.'))
-      })
-    }, 500)
-    return () => { if (debounceRef.current) clearTimeout(debounceRef.current) }
+    let current = true
+    setPreview(null); setPreviewFor(''); setPreviewError(null); setHandoffError(null)
+    if (!previewInput) return
+    const timeout = setTimeout(() => {
+      previewBonPlan(previewInput).then(data => {
+        if (current) { setPreview(data); setPreviewFor(selectionKey) }
+      }).catch(err => { if (current) setPreviewError(getApiErrorMessage(err, 'Impossible de calculer le total. Réessayez.')) })
+    }, 350)
+    return () => { current = false; clearTimeout(timeout) }
+    // The serialized composition ties each response to the exact choices shown.
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [hydrated, isAuthenticated, accountId, JSON.stringify(composition), quoteAttempt])
+  }, [selectionKey, previewAttempt, scope])
 
-  if (loading) return <Skeleton />
-
-  if (notFound) {
-    return (
-      <div className="max-w-md mx-auto px-6 py-20 text-center flex flex-col items-center gap-4">
-        <p className="text-text-secondary">Ce Bon plan n&apos;est plus disponible.</p>
-        <Link href="/bons-plans" className="text-primary text-sm font-medium hover:underline">Voir les autres Bons plans</Link>
-      </div>
-    )
-  }
-  if (loadError || !detail) {
-    return (
-      <div className="max-w-md mx-auto px-6 py-20 text-center flex flex-col items-center gap-4">
-        <p className="text-text-secondary">Impossible de charger ce Bon plan. Vérifiez votre connexion.</p>
-        <button onClick={load} className="text-primary text-sm font-medium hover:underline">Réessayer</button>
-      </div>
-    )
-  }
+  if (loading) return <div className="mx-auto max-w-2xl animate-pulse space-y-8 px-5 py-8"><div className="aspect-[16/10] rounded-2xl bg-surface-grey" /><div className="h-8 w-3/4 rounded bg-surface-grey" /><div className="h-40 rounded bg-surface-grey" /></div>
+  if (notFound) return <div className="mx-auto max-w-md px-6 py-20 text-center"><p>Ce Bon plan n’est plus disponible.</p><Link href="/bons-plans" className="mt-4 inline-block font-semibold text-primary">Voir les Bons plans</Link></div>
+  if (loadError || !detail) return <div className="mx-auto max-w-md space-y-4 px-6 py-20 text-center"><p>Impossible de charger ce Bon plan.</p><button type="button" onClick={load} className="font-semibold text-primary">Réessayer</button></div>
 
   const { meal, addons } = detail
-  const modes = deliveryModesOf(meal.provider)
-  const addonCategories: string[] = []
-  const addonsByCategory: Record<string, Meal[]> = {}
-  for (const a of addons) {
-    const key = a.category ?? 'OTHER'
-    if (!addonsByCategory[key]) { addonsByCategory[key] = []; addonCategories.push(key) }
-    addonsByCategory[key].push(a)
+  const ready = !!lines && !!preview && previewFor === selectionKey && draftScope === scope
+  const selectedAddons = Object.values(draft.addons).filter(s => s.quantity > 0).length
+  function updateAddon(id: string, patch: Partial<AddonSelection>) {
+    setDraft(d => ({ ...d, addons: { ...d.addons, [id]: { ...(d.addons[id] ?? { quantity: 0 }), ...patch } } }))
   }
-
-  function setAddonQuantity(id: string, quantity: number) {
-    setAddonSelections(prev => ({ ...prev, [id]: { ...prev[id], quantity: Math.max(0, Math.min(10, quantity)) } }))
+  function continueToReception() {
+    if (!ready || !preview || !lines) return
+    if (!writeBonPlanSelection(mealId, accountId ?? 'guest', {
+      providerId: meal.providerId!, lines, note: draft.note.trim() || undefined,
+      preview, mealName: meal.name, providerName: meal.provider.businessName,
+    })) { setHandoffError('Impossible d’enregistrer votre repas. Autorisez le stockage du navigateur puis réessayez.'); return }
+    router.push(`/bons-plans/checkout/reception?mealId=${encodeURIComponent(mealId)}`)
   }
-  function setAddonPricing(id: string, pricingId: string) {
-    setAddonSelections(prev => ({ ...prev, [id]: { ...prev[id], quantity: prev[id]?.quantity ?? 1, pricingId } }))
-  }
-  function setAddonFreeAmount(id: string, freeAmount: number | undefined) {
-    setAddonSelections(prev => ({ ...prev, [id]: { ...prev[id], quantity: prev[id]?.quantity ?? 1, freeAmount } }))
-  }
-
-  const canContinue = isAuthenticated && quoteState === 'fresh' && !!quote && !!composition
-
-  function handleContinue() {
-    if (!canContinue || !quote || !composition || !accountId) return
-    if (!writeBonPlanQuote(mealId, accountId, composition, quote)) {
-      setHandoffError('Impossible d’enregistrer votre sélection. Autorisez le stockage du navigateur puis réessayez.'); return
-    }
-    router.push(`/bons-plans/checkout?mealId=${encodeURIComponent(mealId)}`)
-  }
-
-  const mainNeed = requiresChoice(meal)
-
   return (
-    <div className="max-w-3xl mx-auto px-4 py-8 sm:px-6 sm:py-10 flex flex-col gap-6">
-      <div className="flex items-center gap-3">
-        <button onClick={() => router.back()} className="w-8 h-8 flex items-center justify-center rounded-lg hover:bg-surface-grey transition-colors text-text-secondary flex-shrink-0">
-          <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2"><polyline points="15 18 9 12 15 6" /></svg>
-        </button>
-        <h1 className="text-xl sm:text-2xl font-semibold truncate">{meal.name}</h1>
+    <div className="mx-auto max-w-2xl bg-white pb-32 sm:my-8 sm:overflow-hidden sm:rounded-3xl sm:border sm:border-border">
+      <div className="relative aspect-[16/10] w-full overflow-hidden bg-[#f2f3ed] sm:aspect-[16/9]">
+        {meal.imageUrl ? <Image src={meal.imageUrl} alt={meal.name} fill priority sizes="(max-width: 672px) 100vw, 672px" className="object-cover" /> : <div className="flex h-full items-center justify-center text-primary/25"><svg aria-hidden="true" width="100" height="100" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1"><path d="M4 3v6a3 3 0 006 0V3M7 3v18M18 3v18M18 3c-4 3-4 9 0 9" /></svg></div>}
+        <Link href="/bons-plans" aria-label="Retour aux Bons plans" className="absolute left-4 top-4 flex h-11 w-11 items-center justify-center rounded-full bg-white shadow-sm transition hover:bg-white/90 focus-visible:outline focus-visible:outline-2 focus-visible:outline-primary"><svg aria-hidden="true" width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2"><path d="M19 12H5m7-7l-7 7 7 7" /></svg></Link>
       </div>
-
-      {/* Plat principal */}
-      <div className="bg-white rounded-xl border border-border p-5 flex flex-col gap-4">
-        <div className="flex gap-4">
-          <div className="relative w-24 h-24 rounded-xl overflow-hidden bg-surface-grey flex-shrink-0">
-            {meal.imageUrl ? <Image src={meal.imageUrl} alt={meal.name} fill className="object-cover" /> : (
-              <div className="w-full h-full flex items-center justify-center text-text-light">
-                <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.5"><path d="M3 11l19-9-9 19-2-8-8-2z"/></svg>
+      <div className="space-y-4 px-5 pb-6 pt-6 sm:px-8">
+        <Link href={`/providers/${meal.providerId}`} className="text-sm font-medium text-primary underline decoration-primary/30 underline-offset-4">{meal.provider.businessName}</Link>
+        <h1 className="text-[28px] font-bold leading-tight tracking-tight text-text-primary sm:text-3xl">{meal.name}</h1>
+        <p className="text-base leading-relaxed text-text-secondary">{meal.description}</p>
+        {!!meal.includedItems?.length && <p className="text-sm leading-relaxed text-text-secondary"><span className="font-semibold text-text-primary">Inclus : </span>{meal.includedItems.map(i => `${i.label}${i.quantity && i.quantity > 1 ? ` ×${i.quantity}` : ''}`).join(', ')}</p>}
+        <div className="border-t border-divider pt-4"><span className="inline-flex rounded-xl bg-primary-surface px-4 py-3 text-lg font-bold text-primary">{bonPlanItemPrice(meal, draft.pricingId, draft.freeAmount)}</span></div>
+        <BonPlanPriceChoice meal={meal} pricingId={draft.pricingId} freeAmount={draft.freeAmount} onPricing={id => setDraft(d => ({ ...d, pricingId: id }))} onAmount={amount => setDraft(d => ({ ...d, freeAmount: amount }))} />
+      </div>
+      {categories.map(category => {
+        const articles = addons.filter(a => a.category === category.key)
+        if (!articles.length) return null
+        const count = articles.reduce((sum, a) => sum + (draft.addons[a.id]?.quantity ?? 0), 0)
+        return <details open key={category.key} className="group border-t border-divider">
+          <summary className="flex cursor-pointer list-none items-center justify-between gap-4 bg-[#f5f6f3] px-5 py-4 marker:hidden sm:px-8 [&::-webkit-details-marker]:hidden">
+            <span><span className="block text-lg font-bold text-text-primary">{category.label}</span><span className="mt-1 block text-sm text-text-secondary">Facultatif{count > 0 ? ` · ${count} ajouté${count > 1 ? 's' : ''}` : ''}</span></span>
+            <svg aria-hidden="true" className="shrink-0 transition-transform group-open:rotate-180" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2"><path d="m6 9 6 6 6-6" /></svg>
+          </summary>
+          <div className="divide-y divide-divider px-5 sm:px-8">{articles.map(addon => {
+            const selected = draft.addons[addon.id] ?? { quantity: 0 }
+            return <div key={addon.id} className="py-5">
+              <div className="flex items-center justify-between gap-4">
+                <div className="min-w-0"><p className="break-words text-base font-medium">{addon.name}</p><p className="mt-1 text-sm text-text-secondary">{bonPlanItemPrice(addon, selected.pricingId, selected.freeAmount)}</p></div>
+                {selected.quantity > 0 ? <BonPlanQuantity value={selected.quantity} min={0} label={addon.name} onChange={quantity => updateAddon(addon.id, { quantity })} /> : <button type="button" aria-label={`Ajouter ${addon.name}`} disabled={selectedAddons >= 19} onClick={() => updateAddon(addon.id, { quantity: 1 })} className="flex h-10 w-10 shrink-0 items-center justify-center rounded-full border border-primary/50 text-2xl text-primary transition hover:bg-primary-surface disabled:opacity-40">+</button>}
               </div>
-            )}
-          </div>
-          <div className="min-w-0 flex-1">
-            <p className="text-xs text-text-secondary">{meal.provider?.businessName}</p>
-            <p className="font-semibold text-sm">{meal.name}</p>
-            {meal.description && <p className="text-xs text-text-secondary mt-1 line-clamp-2">{meal.description}</p>}
-            {meal.includedItems && meal.includedItems.length > 0 && (
-              <p className="text-xs text-text-light mt-1">
-                Inclus : {meal.includedItems.map(i => i.quantity && i.quantity > 1 ? `${i.label} ×${i.quantity}` : i.label).join(', ')}
-              </p>
-            )}
-          </div>
-        </div>
-
-        {mainNeed === 'pricing' && (
-          <div className="flex flex-col gap-1.5">
-            <label className="text-sm font-medium text-text-primary">Choisissez une option *</label>
-            <div className="flex flex-wrap gap-2">
-              {meal.pricings?.map(p => (
-                <button key={p.id} type="button" onClick={() => setMainPricingId(p.id)}
-                  className={`px-3 py-2 rounded-lg border text-sm font-medium transition-colors ${mainPricingId === p.id ? 'border-primary bg-primary-surface text-primary' : 'border-border'}`}>
-                  {p.label} · {formatPrice(p.price)}
-                </button>
-              ))}
+              {selected.quantity > 0 && <div className="mt-4"><BonPlanPriceChoice meal={addon} pricingId={selected.pricingId} freeAmount={selected.freeAmount} onPricing={pricingId => updateAddon(addon.id, { pricingId })} onAmount={freeAmount => updateAddon(addon.id, { freeAmount })} /></div>}
             </div>
-          </div>
-        )}
-        {mainNeed === 'freeAmount' && (
-          <div className="flex flex-col gap-1.5">
-            <label className="text-sm font-medium text-text-primary">
-              Montant libre * ({formatPrice(meal.priceMin ?? 0)} - {formatPrice(meal.priceMax ?? 0)})
-            </label>
-            <input type="number" inputMode="numeric" min={meal.priceMin ?? 0} max={meal.priceMax ?? undefined}
-              value={mainFreeAmount ?? ''} onChange={e => setMainFreeAmount(e.target.value ? Number(e.target.value) : undefined)}
-              className="w-40 px-3 py-2 rounded-lg border border-border text-sm focus:outline-none focus:ring-2 focus:ring-primary" />
-          </div>
-        )}
+          })}</div>
+        </details>
+      })}
+      <div className="space-y-6 border-t border-divider px-5 py-7 sm:px-8">
+        <div className="space-y-2"><label htmlFor="bon-plan-note" className="block text-base font-semibold">Une précision pour le restaurant ?</label><textarea id="bon-plan-note" value={draft.note} maxLength={500} onChange={event => setDraft(d => ({ ...d, note: event.target.value }))} placeholder="Ex. : sans piment… (facultatif)" rows={3} className="w-full resize-y rounded-2xl border border-border px-4 py-3 text-base outline-none focus:border-primary focus:ring-1 focus:ring-primary" /></div>
+        <div className="flex flex-wrap items-center justify-between gap-4"><span className="font-semibold">Quantité du plat principal</span><BonPlanQuantity value={draft.quantity} min={1} label="plat principal" onChange={quantity => setDraft(d => ({ ...d, quantity }))} /></div>
       </div>
-
-      {/* Suppléments */}
-      {addons.length > 0 && (
-        <div className="bg-white rounded-xl border border-border p-5 flex flex-col gap-5">
-          <p className="font-semibold text-sm">Suppléments <span className="font-normal text-text-secondary">(facultatifs)</span></p>
-          {addonCategories.map(category => (
-            <div key={category} className="flex flex-col gap-3">
-              <p className="text-xs font-semibold text-text-light uppercase tracking-widest">{MEAL_CATEGORY_LABELS[category as keyof typeof MEAL_CATEGORY_LABELS] ?? category}</p>
-              {addonsByCategory[category].map(addon => {
-                const sel = addonSelections[addon.id]
-                const qty = sel?.quantity ?? 0
-                const need = requiresChoice(addon)
-                return (
-                  <div key={addon.id} className="flex flex-col gap-2 border-b border-divider pb-3 last:border-0 last:pb-0">
-                    <div className="flex items-center justify-between gap-3">
-                      <div className="min-w-0">
-                        <p className="text-sm font-medium truncate">{addon.name}</p>
-                        {need !== 'freeAmount' && <p className="text-xs text-text-secondary">
-                          {need === 'pricing' ? 'À partir de ' : ''}{formatPrice(need === 'pricing' ? Math.min(...(addon.pricings?.map(p => p.price) ?? [0])) : (addon.price ?? 0))}
-                        </p>}
-                      </div>
-                      <div className="flex items-center gap-2 flex-shrink-0">
-                        <button type="button" onClick={() => setAddonQuantity(addon.id, qty - 1)} disabled={qty === 0}
-                          className="w-7 h-7 rounded-lg border border-border flex items-center justify-center text-text-secondary disabled:opacity-40">−</button>
-                        <span className="w-5 text-center text-sm font-medium">{qty}</span>
-                        <button type="button" onClick={() => setAddonQuantity(addon.id, qty + 1)}
-                          className="w-7 h-7 rounded-lg border border-border flex items-center justify-center text-text-secondary">+</button>
-                      </div>
-                    </div>
-                    {qty > 0 && need === 'pricing' && (
-                      <div className="flex flex-wrap gap-2">
-                        {addon.pricings?.map(p => (
-                          <button key={p.id} type="button" onClick={() => p.id && setAddonPricing(addon.id, p.id)}
-                            className={`px-2.5 py-1.5 rounded-lg border text-xs font-medium transition-colors ${sel?.pricingId === p.id ? 'border-primary bg-primary-surface text-primary' : 'border-border'}`}>
-                            {p.label} · {formatPrice(p.price)}
-                          </button>
-                        ))}
-                      </div>
-                    )}
-                    {qty > 0 && need === 'freeAmount' && (
-                      <input type="number" inputMode="numeric" min={addon.priceMin ?? 0} max={addon.priceMax ?? undefined}
-                        placeholder={`${formatPrice(addon.priceMin ?? 0)} - ${formatPrice(addon.priceMax ?? 0)}`}
-                        value={sel?.freeAmount ?? ''} onChange={e => setAddonFreeAmount(addon.id, e.target.value ? Number(e.target.value) : undefined)}
-                        className="w-40 px-3 py-2 rounded-lg border border-border text-sm focus:outline-none focus:ring-2 focus:ring-primary" />
-                    )}
-                  </div>
-                )
-              })}
-            </div>
-          ))}
+      <div className="fixed inset-x-0 bottom-0 z-40 border-t border-divider bg-white/95 px-5 pt-3 backdrop-blur-sm" style={{ paddingBottom: 'max(12px, env(safe-area-inset-bottom))' }}>
+        <div className="mx-auto max-w-2xl space-y-2">
+          {(handoffError || previewError) && <div role="alert" className="text-sm text-error">{handoffError || previewError}{previewError && <button type="button" onClick={() => setPreviewAttempt(n => n + 1)} className="ml-2 font-semibold underline">Réessayer le total</button>}</div>}
+          {!lines && <p className="text-center text-sm text-text-secondary">Choisissez les options de vos articles pour continuer.</p>}
+          <button type="button" disabled={!ready} onClick={continueToReception} className="flex min-h-14 w-full items-center justify-center gap-2 rounded-2xl bg-primary px-5 py-3 text-base font-bold text-white transition hover:bg-primary-light disabled:bg-primary/40 sm:text-lg">{ready && preview ? <>Continuer <span aria-hidden="true">·</span> {formatPrice(preview.totalAmount, 'F')}</> : lines ? 'Calcul du total…' : 'Complétez votre choix'}</button>
         </div>
-      )}
-
-      {/* Réception */}
-      <div className="bg-white rounded-xl border border-border p-5 flex flex-col gap-3">
-        <p className="font-semibold text-sm">Mode de réception</p>
-        {modes.length === 0 ? (
-          <p className="text-sm text-text-secondary">Ce restaurant n&apos;a indiqué aucun mode de réception pour le moment.</p>
-        ) : (
-          <div className="flex gap-2">
-            {modes.map(m => (
-              <button key={m} type="button" onClick={() => setDeliveryMethod(m)}
-                className={`px-3 py-2 rounded-lg border text-sm font-medium transition-colors ${deliveryMethod === m ? 'border-primary bg-primary-surface text-primary' : 'border-border'}`}>
-                {m === 'DELIVERY' ? 'Livraison' : 'Retrait sur place'}
-              </button>
-            ))}
-          </div>
-        )}
-        {deliveryMethod === 'DELIVERY' && (
-          <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
-            <input value={deliveryAddress} onChange={e => setDeliveryAddress(e.target.value)} placeholder="Adresse de livraison *"
-              className="px-3 py-2 rounded-lg border border-border text-sm focus:outline-none focus:ring-2 focus:ring-primary" />
-            <input value={deliveryCity} onChange={e => setDeliveryCity(e.target.value)} placeholder="Ville (optionnel)"
-              className="px-3 py-2 rounded-lg border border-border text-sm focus:outline-none focus:ring-2 focus:ring-primary" />
-          </div>
-        )}
-        {deliveryMethod === 'PICKUP' && (
-          <input value={pickupLocation} onChange={e => setPickupLocation(e.target.value)} placeholder="Précision sur le retrait (optionnel)"
-            className="px-3 py-2 rounded-lg border border-border text-sm focus:outline-none focus:ring-2 focus:ring-primary" />
-        )}
-        <textarea value={note} onChange={e => setNote(e.target.value.slice(0, 500))} rows={2} placeholder="Note pour le restaurant (optionnel)"
-          className="w-full px-3 py-2 rounded-lg border border-border text-sm focus:outline-none focus:ring-2 focus:ring-primary resize-none" />
-      </div>
-
-      {/* Devis */}
-      {handoffError && <p role="alert" className="text-sm text-error">{handoffError}</p>}
-      <div className="bg-white rounded-xl border border-border p-5 flex flex-col gap-3 sticky bottom-4 shadow-lg">
-        {!isAuthenticated ? (
-          <>
-            <p className="text-sm text-text-secondary">Connectez-vous pour obtenir le devis et commander.</p>
-            <Link href={`/auth/login?redirect=${encodeURIComponent(`/bons-plans/${mealId}`)}`}>
-              <Button size="lg" className="w-full">Se connecter</Button>
-            </Link>
-          </>
-        ) : quoteState === 'error' ? (
-          <><p role="alert" className="text-sm text-error">{quoteError}</p><Button variant="outline" onClick={() => setQuoteAttempt(n => n + 1)}>Réessayer le devis</Button></>
-        ) : quoteState === 'fresh' && quote ? (
-          <>
-            <div className="flex items-center justify-between">
-              <span className="text-text-secondary text-sm">Total</span>
-              <span className="text-xl font-bold text-primary">{formatPrice(quote.totalAmount)}</span>
-            </div>
-            <Button size="lg" onClick={handleContinue} disabled={!canContinue}>Continuer</Button>
-          </>
-        ) : composition === null ? (
-          <p className="text-sm text-text-secondary">Complétez votre sélection pour voir le prix.</p>
-        ) : (
-          <p className="text-sm text-text-secondary flex items-center gap-2">
-            <svg className="animate-spin" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.5"><path d="M21 12a9 9 0 11-6.219-8.56"/></svg>
-            Calcul du devis...
-          </p>
-        )}
       </div>
     </div>
   )

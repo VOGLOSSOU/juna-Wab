@@ -263,6 +263,7 @@ export function BonPlanCheckoutForm() {
       <div className="mx-auto flex max-w-md flex-col gap-6 px-4 py-12 text-center">
         <h1 className="text-2xl font-semibold">Paiement refusé</h1>{summary}{errorBlock}
         <Button onClick={() => { setError(null); setPhase('form') }}>Réessayer</Button>
+        <button type="button" className="text-sm text-primary underline" onClick={() => { if (!accountId) return; clearBonPlanIntent(mealId, accountId); clearBonPlanQuote(mealId, accountId); router.push(`/bons-plans/${encodeURIComponent(mealId)}`) }}>Modifier mon repas</button>
         {myOrdersLink}
       </div>
     )

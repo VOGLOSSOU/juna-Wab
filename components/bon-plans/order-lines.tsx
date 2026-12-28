@@ -1,9 +1,10 @@
 import type { BonPlanOrderLine } from '@/types'
 import { formatPrice } from '@/lib/utils'
 
-export function BonPlanOrderLines({ lines = [] }: { lines?: BonPlanOrderLine[] }) {
-  return <>{lines.map(line => (
-    <div key={line.id} className={`flex items-start justify-between gap-4 ${line.role === 'ADDON' ? 'pl-3' : ''}`}>
+type DisplayLine = Pick<BonPlanOrderLine, 'role' | 'mealNameSnapshot' | 'pricingLabelSnapshot' | 'quantity' | 'unitPrice' | 'includedItemsSnapshot'> & { id?: string }
+export function BonPlanOrderLines({ lines = [] }: { lines?: DisplayLine[] }) {
+  return <>{lines.map((line, index) => (
+    <div key={line.id ?? `${index}:${line.role}`} className={`flex items-start justify-between gap-4 ${line.role === 'ADDON' ? 'pl-3' : ''}`}>
       <div className="min-w-0 text-sm">
         <p className="break-words">{line.role === 'ADDON' ? '+ ' : ''}{line.mealNameSnapshot}{line.quantity > 1 ? ` ×${line.quantity}` : ''}</p>
         {line.pricingLabelSnapshot && <p className="text-xs text-text-secondary">Option : {line.pricingLabelSnapshot}</p>}

@@ -4,6 +4,8 @@ import type {
   BonPlanCatalogue,
   BonPlanMealDetail,
   BonPlanCompositionInput,
+  BonPlanPreviewInput,
+  BonPlanPreview,
   BonPlanQuote,
   CreateBonPlanCheckoutPayload,
   BonPlanCheckoutResult,
@@ -32,6 +34,12 @@ export async function getBonPlanCatalogue(opts: { cityId?: string; page?: number
 
 export async function getBonPlanMeal(mealId: string): Promise<BonPlanMealDetail> {
   const res = await apiClient.get<ApiResponse<BonPlanMealDetail>>(`/bons-plans/${encodeURIComponent(mealId)}`)
+  return res.data.data
+}
+
+// Public preview of item prices only: no address, personal data or payment.
+export async function previewBonPlan(composition: BonPlanPreviewInput): Promise<BonPlanPreview> {
+  const res = await apiClient.post<ApiResponse<BonPlanPreview>>('/bons-plans/preview', composition)
   return res.data.data
 }
 
